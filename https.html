@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>【情報I】公開鍵暗号方式 ＆ HTTPS（ハイブリッド暗号）仕組みシミュレーター</title>
+    <title>【情報I】公開鍵暗号方式とHTTPS（ハイブリッド暗号）シミュレーター</title>
     <style>
         :root {
             --bg-body: #f1f5f9;
@@ -11,10 +11,11 @@
             --text-main: #0f172a;
             --text-sub: #475569;
             --border-color: #cbd5e1;
+
             --accent-blue: #0284c7;
-            --accent-green: #059669;
+            --accent-emerald: #059669;
             --accent-amber: #d97706;
-            --accent-red: #e11d48;
+            --accent-rose: #e11d48;
         }
 
         * {
@@ -28,13 +29,14 @@
             background-color: var(--bg-body);
             color: var(--text-main);
             line-height: 1.45;
-            padding-bottom: 2rem;
+            padding-bottom: 2.2rem;
         }
 
+        /* ヘッダー */
         header {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             color: #ffffff;
-            padding: 0.9rem 1.25rem;
+            padding: 0.95rem 1.25rem;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
         }
 
@@ -45,7 +47,7 @@
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 0.75rem;
+            gap: 0.85rem;
         }
 
         .badge-tag {
@@ -54,14 +56,15 @@
             color: #0f172a;
             font-size: 0.72rem;
             font-weight: 800;
-            padding: 0.15rem 0.6rem;
+            padding: 0.15rem 0.65rem;
             border-radius: 999px;
-            margin-bottom: 0.2rem;
+            margin-bottom: 0.25rem;
         }
 
         h1 {
-            font-size: 1.2rem;
+            font-size: 1.22rem;
             font-weight: 800;
+            letter-spacing: 0.01em;
         }
 
         .header-sub {
@@ -69,12 +72,14 @@
             color: #cbd5e1;
         }
 
+        /* モード切替タブ */
         .mode-tabs {
-            display: flex;
-            gap: 0.45rem;
-            background: rgba(255, 255, 255, 0.08);
-            padding: 0.3rem;
-            border-radius: 0.75rem;
+            display: inline-flex;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.28rem;
+            border-radius: 0.85rem;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            gap: 0.3rem;
         }
 
         .mode-tab {
@@ -83,18 +88,24 @@
             color: #cbd5e1;
             font-size: 0.82rem;
             font-weight: 800;
-            padding: 0.45rem 0.85rem;
-            border-radius: 0.55rem;
+            padding: 0.5rem 0.9rem;
+            border-radius: 0.65rem;
             cursor: pointer;
             transition: all 0.15s ease;
         }
 
-        .mode-tab.active {
-            background: #38bdf8;
-            color: #0f172a;
-            box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
+        .mode-tab:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
         }
 
+        .mode-tab.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 統合操作バー */
         .control-bar {
             max-width: 1360px;
             margin: 1rem auto 0;
@@ -139,7 +150,7 @@
         button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .btn-step {
-            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
             color: #ffffff;
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
         }
@@ -158,95 +169,99 @@
             color: #ffffff;
         }
 
-        .secret-input-box {
+        .settings-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .setting-box {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.45rem;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            padding: 0.4rem 0.8rem;
+            padding: 0.42rem 0.8rem;
             border-radius: 0.75rem;
-            font-size: 0.83rem;
+            font-size: 0.82rem;
             font-weight: 700;
         }
 
-        .secret-input-box input {
+        .setting-box input[type="text"] {
             border: 1px solid #cbd5e1;
             border-radius: 0.45rem;
-            padding: 0.25rem 0.55rem;
+            padding: 0.24rem 0.55rem;
+            font-size: 0.84rem;
+            font-weight: 800;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.88rem;
-            font-weight: 800;
-            width: 145px;
             color: #0f172a;
-        }
-
-        .stepper-wrap {
-            max-width: 1360px;
-            margin: 1rem auto 0;
-            padding: 0 1rem;
-        }
-
-        .stepper-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-            gap: 0.55rem;
-        }
-
-        .step-pill {
             background: #ffffff;
-            border: 2px solid #cbd5e1;
-            border-radius: 0.75rem;
-            padding: 0.55rem 0.75rem;
+            width: 145px;
+        }
+
+        .btn-mini {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-size: 0.76rem;
+            font-weight: 800;
+            padding: 0.24rem 0.55rem;
+            border-radius: 0.45rem;
             cursor: pointer;
-            transition: all 0.15s ease;
         }
 
-        .step-pill.active {
-            border-color: #0284c7;
-            background: #f0f9ff;
-            box-shadow: 0 3px 10px rgba(2, 132, 199, 0.15);
-        }
+        .btn-mini:hover { background: #e2e8f0; }
 
-        .step-pill.done {
-            border-color: #10b981;
-            background: #ecfdf5;
-        }
-
-        .step-num {
-            font-size: 0.7rem;
-            font-weight: 800;
-            color: #64748b;
-        }
-
-        .step-pill.active .step-num { color: #0284c7; }
-        .step-pill.done .step-num { color: #059669; }
-
-        .step-title {
-            font-size: 0.82rem;
-            font-weight: 800;
-            color: #0f172a;
-            margin-top: 0.1rem;
-        }
-
-        .stage-wrap {
+        /* メイン視覚化パネル */
+        .stage-wrapper {
             max-width: 1360px;
             margin: 1rem auto 0;
             padding: 0 1rem;
         }
 
         .stage-card {
-            background: #ffffff;
+            background: var(--bg-card);
             border: 2px solid var(--border-color);
+            border-top: 6px solid var(--accent-blue);
             border-radius: 1.1rem;
             overflow: hidden;
             box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
         }
 
+        .stage-header {
+            padding: 0.8rem 1.2rem;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stage-title {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .step-pill {
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 0.2rem 0.7rem;
+            border-radius: 999px;
+        }
+
         .canvas-box {
             position: relative;
             width: 100%;
-            height: 410px;
+            height: 390px;
             background-color: #0f172a;
         }
 
@@ -256,38 +271,85 @@
             height: 100%;
         }
 
-        .explain-banner {
-            padding: 1rem 1.25rem;
-            background: #f8fafc;
-            border-top: 1px solid #e2e8f0;
+        /* 解説バナー */
+        .narration-bar {
+            padding: 0.85rem 1.2rem;
+            background: #f0f9ff;
+            border-top: 1px solid #bae6fd;
+            border-bottom: 1px solid #e2e8f0;
             display: flex;
             align-items: flex-start;
-            gap: 0.75rem;
+            gap: 0.65rem;
         }
 
-        .explain-badge {
-            background: #0284c7;
-            color: #ffffff;
-            font-size: 0.78rem;
+        .narration-icon {
+            font-size: 1.25rem;
+            line-height: 1.2;
+        }
+
+        .narration-title {
+            font-size: 0.92rem;
             font-weight: 800;
-            padding: 0.25rem 0.65rem;
-            border-radius: 0.5rem;
-            white-space: nowrap;
+            color: #0369a1;
+            margin-bottom: 0.15rem;
+        }
+
+        .narration-desc {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        /* ステップ進行バー */
+        .stepper-bar {
+            padding: 0.85rem 1.1rem;
+            background: #ffffff;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.55rem;
+        }
+
+        .step-item {
+            border: 1.5px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 0.75rem;
+            padding: 0.55rem 0.7rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: left;
+        }
+
+        .step-item:hover {
+            border-color: #94a3b8;
+        }
+
+        .step-item.done {
+            border-color: #bae6fd;
+            background: #f0f9ff;
+        }
+
+        .step-item.active {
+            border-color: #0284c7;
+            background: #e0f2fe;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.18);
+        }
+
+        .step-num {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #64748b;
+        }
+
+        .step-item.active .step-num { color: #0369a1; }
+
+        .step-name {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #0f172a;
             margin-top: 0.1rem;
         }
 
-        .explain-text h3 {
-            font-size: 0.98rem;
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 0.2rem;
-        }
-
-        .explain-text p {
-            font-size: 0.86rem;
-            color: #334155;
-        }
-
+        /* 3者の持ち物（鍵・データ）インベントリ */
         .inventory-grid {
             max-width: 1360px;
             margin: 1rem auto 0;
@@ -297,7 +359,7 @@
             gap: 1rem;
         }
 
-        @media (max-width: 860px) {
+        @media (max-width: 900px) {
             .inventory-grid {
                 grid-template-columns: 1fr;
             }
@@ -305,43 +367,96 @@
 
         .inv-card {
             background: #ffffff;
-            border: 1px solid var(--border-color);
-            border-radius: 0.95rem;
+            border: 1.5px solid var(--border-color);
+            border-radius: 1rem;
             padding: 0.85rem 1rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
         }
 
-        .inv-card h4 {
-            font-size: 0.86rem;
+        .inv-card.sender-card { border-top: 5px solid #2563eb; }
+        .inv-card.hacker-card { border-top: 5px solid #e11d48; background: #fffafb; }
+        .inv-card.receiver-card { border-top: 5px solid #059669; }
+
+        .inv-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
             font-weight: 800;
-            margin-bottom: 0.45rem;
+        }
+
+        .inv-role-tag {
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .inv-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            min-height: 4.8rem;
+        }
+
+        .inv-chip {
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0.4rem 0.65rem;
+            border-radius: 0.6rem;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 0.4rem;
         }
 
-        .inv-items {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.4rem;
-            min-height: 2rem;
+        .inv-chip.pub-key { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+        .inv-chip.priv-key { background: #fefce8; border-color: #fde047; color: #854d0e; }
+        .inv-chip.sym-key { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+        .inv-chip.cipher-box { background: #f1f5f9; border-color: #94a3b8; color: #334155; font-family: monospace; }
+        .inv-chip.plain-msg { background: #f0fdf4; border-color: #86efac; color: #166534; font-family: monospace; }
+        .inv-chip.fail-note { background: #ffe4e6; border-color: #fda4af; color: #be123c; }
+
+        /* 学習ポイント解説フッター */
+        .summary-section {
+            max-width: 1360px;
+            margin: 1.1rem auto 0;
+            padding: 0 1rem;
         }
 
-        .item-chip {
-            font-size: 0.76rem;
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .summary-col h3 {
+            font-size: 0.95rem;
             font-weight: 800;
-            padding: 0.22rem 0.55rem;
-            border-radius: 0.45rem;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.25rem;
+            margin-bottom: 0.35rem;
         }
 
-        .chip-pub { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
-        .chip-priv { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
-        .chip-common { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
-        .chip-locked { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
-        .chip-plain { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
-        .chip-fail { background: #ffe4e6; color: #be123c; border: 1px solid #fda4af; }
+        .summary-col p {
+            font-size: 0.84rem;
+            color: var(--text-sub);
+        }
     </style>
 </head>
 <body>
@@ -349,617 +464,724 @@
 <header>
     <div class="header-inner">
         <div>
-            <span class="badge-tag">高校「情報I」情報セキュリティと暗号化</span>
+            <span class="badge-tag">高校「情報I」暗号化技術とネットワークセキュリティ</span>
             <h1>公開鍵暗号方式 ＆ HTTPS（ハイブリッド暗号）仕組みシミュレーター</h1>
-            <p class="header-sub">「誰でも施錠できる公開鍵」と「受信者だけが解錠できる秘密鍵」の受け渡しと動きを1ステップずつ追ってみよう。</p>
+            <p class="header-sub">「配るための公開鍵（南京錠）」と「本人だけが持つ秘密鍵（カギ）」の受け渡し・施錠・復号の流れを1ステップずつ確認しよう。</p>
         </div>
 
-        <div class="mode-tabs">
+        <div class="mode-tabs" role="tablist">
             <button id="tabPublicKey" class="mode-tab active" type="button">1. 基本：公開鍵暗号方式（5段階）</button>
             <button id="tabHybrid" class="mode-tab" type="button">2. 実践：HTTPSのハイブリッド暗号（6段階）</button>
         </div>
     </div>
 </header>
 
+<!-- 操作パネル -->
 <section class="control-bar">
     <div class="control-card">
         <div class="btn-group">
             <button id="btnNextStep" class="btn btn-step" type="button">⏭ 1ステップずつ進む</button>
             <button id="btnAutoPlay" class="btn btn-auto" type="button">▶ 自動再生</button>
-            <button id="btnReset" class="btn btn-reset" type="button">↺ 最初からやり直す</button>
+            <button id="btnReset" class="btn btn-reset" type="button">↺ 最初からリセット</button>
         </div>
 
-        <div class="secret-input-box">
-            <label for="secretMsgInput">送る秘密データ:</label>
-            <input type="text" id="secretMsgInput" value="PASS=9824" maxlength="14">
-        </div>
-    </div>
-</section>
-
-<section class="stepper-wrap">
-    <div id="stepperGrid" class="stepper-grid"></div>
-</section>
-
-<main class="stage-wrap">
-    <div class="stage-card">
-        <div class="canvas-box">
-            <canvas id="cryptoCanvas"></canvas>
-        </div>
-        <div class="explain-banner">
-            <span id="explainBadge" class="explain-badge">READY</span>
-            <div class="explain-text">
-                <h3 id="explainTitle">準備完了：「1ステップずつ進む」または「自動再生」を押してください</h3>
-                <p id="explainBody">受信側（Webサーバー）が鍵ペアを作り、公開鍵をインターネット上に配布するところから始まります。</p>
+        <div class="settings-group">
+            <div class="setting-box">
+                <label for="plainInput">送信する平文データ:</label>
+                <input type="text" id="plainInput" value="PASS=9821" maxlength="16">
+                <button id="btnRandomMsg" class="btn-mini" type="button">🎲 ランダム変更</button>
             </div>
         </div>
     </div>
+</section>
+
+<!-- メイン視覚化ステージ -->
+<main class="stage-wrapper">
+    <section class="stage-card">
+        <div class="stage-header">
+            <div class="stage-title">
+                <span id="stageStepBadge" class="step-pill">準備完了（STEP 0 / 5）</span>
+                <span id="stageModeTitle">公開鍵暗号方式：鍵ペアの作成から復号までの流れ</span>
+            </div>
+            <div style="font-size:0.78rem; font-weight:700; color:#475569;">
+                ※ネットワーク上のデータはすべて中央の盗聴者に傍受（コピー）される前提で動作します
+            </div>
+        </div>
+
+        <div class="canvas-box">
+            <canvas id="cryptoCanvas"></canvas>
+        </div>
+
+        <div class="narration-bar">
+            <div id="narrationIcon" class="narration-icon">💡</div>
+            <div>
+                <div id="narrationTitle" class="narration-title">「⏭ 1ステップずつ進む」または「▶ 自動再生」を押してください</div>
+                <div id="narrationDesc" class="narration-desc">受信側（Webサーバー）が作った「公開鍵」をネットワーク経由で送信側へ配り、盗聴者がいても安全にデータを届ける仕組みを段階ごとに観察します。</div>
+            </div>
+        </div>
+
+        <div id="stepperBar" class="stepper-bar"></div>
+    </section>
 </main>
 
+<!-- 3者の手元インベントリ（持ち物リアルタイム表示） -->
 <section class="inventory-grid">
-    <div class="inv-card">
-        <h4 style="color:#0284c7;">💻 送信側（ブラウザ・生徒）の所持品</h4>
-        <div id="invSender" class="inv-items"></div>
+    <div class="inv-card sender-card">
+        <div class="inv-head">
+            <span>💻 送信側（ブラウザ／クライアント）</span>
+            <span class="inv-role-tag">データを送る人</span>
+        </div>
+        <div id="senderInv" class="inv-list"></div>
     </div>
-    <div class="inv-card">
-        <h4 style="color:#e11d48;">🕵️ 途中の盗聴者（ハッカー）が傍受したもの</h4>
-        <div id="invHacker" class="inv-items"></div>
+
+    <div class="inv-card hacker-card">
+        <div class="inv-head">
+            <span style="color:#be123c;">🕵️ 盗聴者（ネットワーク上の攻撃者）</span>
+            <span class="inv-role-tag" style="background:#ffe4e6; color:#be123c;">通信をすべてコピー</span>
+        </div>
+        <div id="hackerInv" class="inv-list"></div>
     </div>
-    <div class="inv-card">
-        <h4 style="color:#059669;">🖥️ 受信側（Webサーバー）の所持品</h4>
-        <div id="invReceiver" class="inv-items"></div>
+
+    <div class="inv-card receiver-card">
+        <div class="inv-head">
+            <span>🖥️ 受信側（Webサーバー）</span>
+            <span class="inv-role-tag" style="background:#dcfce7; color:#15803d;">鍵ペアの持ち主</span>
+        </div>
+        <div id="receiverInv" class="inv-list"></div>
+    </div>
+</section>
+
+<!-- 学習ポイント解説フッター -->
+<section class="summary-section">
+    <div class="summary-card">
+        <div class="summary-col">
+            <h3 style="color:#0369a1;">🔑 公開鍵暗号方式の核心：「閉める鍵」と「開ける鍵」を分ける</h3>
+            <p>共通鍵暗号方式では、同じ鍵で閉めて開けるため「最初にどうやって安全に鍵を渡すか（鍵配送問題）」が弱点でした。公開鍵暗号方式では、受信側が<strong>「誰でもロックできる公開鍵（南京錠）」</strong>を堂々と配布し、<strong>「ロックを解除できる秘密鍵（カギ）」</strong>は自分だけが厳重に保管することで、盗聴されても絶対に開けられない仕組みを実現しています。</p>
+        </div>
+        <div class="summary-col">
+            <h3 style="color:#047857;">🚀 実際のHTTPS（ハイブリッド暗号方式）はなぜ2段階なのか？</h3>
+            <p>公開鍵暗号方式は計算が複雑で処理に時間がかかるため、大きな画像や動画すべてを暗号化すると通信が遅くなります。そこで実際のHTTPS通信では、<strong>①最初に公開鍵暗号で「共通鍵」だけを安全に受け渡し</strong>、<strong>②その後の大量データは処理が高速な「共通鍵暗号」で暗号化して送る</strong>（ハイブリッド暗号方式）ことで、安全性とスピードを両立しています。</p>
+        </div>
     </div>
 </section>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+    const MSG_CANDIDATES = [
+        'PASS=9821',
+        'CARD=4510',
+        'USER=SATO',
+        'PIN=7304',
+        'TOKEN=A8X',
+        'SECRET=42'
+    ];
+
     const canvas = document.getElementById('cryptoCanvas');
     const ctx = canvas.getContext('2d');
 
-    let mode = 'public';
-    let currentStep = 0;
-    let animProg = 1.0;
+    let mode = 'public'; // 'public' (5 steps) | 'hybrid' (6 steps)
+    let currentStep = 0; // 0 = initial, 1..maxSteps
+    let animProg = 1.0;  // 0..1 animation progress within current step
     let autoPlay = false;
-    let autoHoldTimer = 0;
+    let autoWaitTimer = 0;
+    let cipherPreview = '#9fA2$x7Q!';
+    const sessionKeyCode = 'K-7942';
 
-    function getStepDuration(stepNum) {
-        if (mode === 'public' && stepNum === 5) return 3.6;
-        if (mode === 'hybrid' && stepNum === 5) return 2.8;
-        if (mode === 'hybrid' && stepNum === 6) return 2.8;
-        return 1.5;
-    }
+    const plainInput = document.getElementById('plainInput');
+    const btnNextStep = document.getElementById('btnNextStep');
+    const btnAutoPlay = document.getElementById('btnAutoPlay');
+    const btnReset = document.getElementById('btnReset');
+    const tabPublicKey = document.getElementById('tabPublicKey');
+    const tabHybrid = document.getElementById('tabHybrid');
 
-    function getSecretMsg() {
-        const val = document.getElementById('secretMsgInput').value.trim();
-        return val || 'PASS=9824';
-    }
-
-    function toPseudoCipher(str) {
-        let hash = '';
-        const chars = 'ABCDEF0123456789';
-        for (let i = 0; i < Math.min(8, str.length + 2); i++) {
-            const code = str.charCodeAt(i % str.length) * (i + 7);
-            hash += chars[code % chars.length];
+    function makePseudoCipher(str) {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789#$%&@!?*';
+        let res = '';
+        for (let i = 0; i < 12; i++) {
+            const idx = (str.charCodeAt(i % str.length) * (i + 7) + i * 13) % chars.length;
+            res += chars[idx];
         }
-        return hash + '...';
+        return res;
     }
 
-    const STEPS_PUBLIC = [
-        {
-            num: 1,
-            title: '鍵ペアの生成',
-            heading: 'STEP 1：受信側が「公開鍵」と「秘密鍵」のペアを作成する',
-            body: '受信側（Webサーバー）が、対になる2つの鍵を作ります。青い「🔓公開鍵（開いた南京錠）」は誰にでも配る用、金色の「🗝️秘密鍵」は絶対に外に出さず自分だけで厳重に保管します。'
-        },
-        {
-            num: 2,
-            title: '公開鍵の配布',
-            heading: 'STEP 2：受信側が「公開鍵」をネットワーク経由で送信側へ渡す',
-            body: '受信側が「🔓公開鍵（南京錠）」を送信側へ送ります。このとき途中の盗聴者も公開鍵をコピーして手に入れますが、公開鍵は「鍵をかける専用」なので盗まれても問題ありません。'
-        },
-        {
-            num: 3,
-            title: '公開鍵で暗号化',
-            heading: 'STEP 3：送信側が「公開鍵」でデータを箱に入れて施錠（暗号化）する',
-            body: '送信側は受け取った「🔓公開鍵（南京錠）」を使って、秘密データにガチャンと鍵をかけます。一度閉じた南京錠は、かけた本人（公開鍵）でも開けることができません。'
-        },
-        {
-            num: 4,
-            title: '暗号文送信・盗聴失敗',
-            heading: 'STEP 4：暗号文を送信！盗聴者がコピーするが、公開鍵では開けられない',
-            body: '施錠された箱がネットワークを通り受信側へ向かいます。盗聴者が箱を奪い、さっきコピーした「公開鍵」で開けようとしますが、構造上絶対に開かず解読に失敗します。'
-        },
-        {
-            num: 5,
-            title: '秘密鍵でじっくり復号',
-            heading: 'STEP 5：受信側が自分だけの「秘密鍵」で鍵穴を回し、元のデータを取り出す',
-            body: '箱を受け取った受信側が、金庫に保管していた「🗝️秘密鍵」をゆっくり差し込んで解錠（復号）します。こうして一度も秘密鍵をネットに流すことなく、安全にデータを届けられました！'
-        }
-    ];
-
-    const STEPS_HYBRID = [
-        {
-            num: 1,
-            title: '公開鍵ペア生成',
-            heading: 'STEP 1：Webサーバーが「公開鍵」と「秘密鍵」のペアを作成する',
-            body: '実際のHTTPS通信では、公開鍵暗号（計算が重い）と共通鍵暗号（高速）を組み合わせます。まずサーバーが公開鍵と秘密鍵のペアを用意します。'
-        },
-        {
-            num: 2,
-            title: '公開鍵を配布',
-            heading: 'STEP 2：Webサーバーがブラウザへ「公開鍵」を送る',
-            body: 'Webサーバーがブラウザへ「🔓公開鍵」を送ります（SSL/TLSサーバー証明書と一緒に届きます）。盗聴者がコピーしても秘密鍵がないため無害です。'
-        },
-        {
-            num: 3,
-            title: '共通鍵を作成＆施錠',
-            heading: 'STEP 3：ブラウザが「共通鍵」を作り、公開鍵で暗号化する',
-            body: 'ブラウザ側で今後の高速通信に使う「🟢共通鍵」を1つ生成し、サーバーの「🔓公開鍵」で箱に入れて厳重に施錠します。'
-        },
-        {
-            num: 4,
-            title: '共通鍵を安全に送信',
-            heading: 'STEP 4：暗号化した「共通鍵」を送信（盗聴者は解読不能）',
-            body: '施錠された共通鍵をサーバーへ送ります。盗聴者が途中でコピーしても「🗝️秘密鍵」がないため、中の共通鍵を取り出せません。'
-        },
-        {
-            num: 5,
-            title: '秘密鍵で共通鍵を復号',
-            heading: 'STEP 5：サーバーが「秘密鍵」で解錠し、同じ「共通鍵」を共有完了！',
-            body: 'サーバーが自分だけの「🗝️秘密鍵」を差し込んで箱を開け、「🟢共通鍵」を取り出します。これで送信側と受信側の2人だけが同じ共通鍵を持つ状態になりました。'
-        },
-        {
-            num: 6,
-            title: '共通鍵で高速暗号通信',
-            heading: 'STEP 6：共有した「共通鍵」で本番データを高速暗号化してやり取り！',
-            body: '鍵の受け渡しが終わったら、あとは処理が速い「🟢共通鍵」でパスワードやWebページのデータを暗号化して通信します。これがHTTPSの仕組みです！'
-        }
-    ];
-
-    function getStepsList() {
-        return mode === 'public' ? STEPS_PUBLIC : STEPS_HYBRID;
+    function getPlainText() {
+        const v = plainInput.value.trim();
+        return v.length > 0 ? v : 'PASS=9821';
     }
 
-    function buildStepper() {
-        const grid = document.getElementById('stepperGrid');
-        grid.innerHTML = '';
-        const list = getStepsList();
-        list.forEach(s => {
-            const div = document.createElement('div');
-            div.className = 'step-pill';
+    // ステップ定義（モード別）
+    function getStepsConfig() {
+        const plain = getPlainText();
+        if (mode === 'public') {
+            return [
+                {
+                    num: 1,
+                    short: '鍵ペアの生成',
+                    title: 'STEP 1：受信側（サーバー）が「公開鍵」と「秘密鍵」のペアを生成',
+                    desc: '受信側は「施錠専用の🔓公開鍵（開いた南京錠）」と「復号専用の🗝️秘密鍵（金色のカギ）」をセットで作ります。秘密鍵は絶対に外へ出さず厳重に保管します。'
+                },
+                {
+                    num: 2,
+                    short: '公開鍵の配布',
+                    title: 'STEP 2：受信側が「🔓公開鍵」を送信側へ配布（盗聴者もコピー）',
+                    desc: '受信側が「🔓公開鍵」をネットワーク経由で送信側へ送ります。途中の盗聴者も公開鍵をコピーしますが、公開鍵はロック（暗号化）専用なので盗まれても問題ありません！'
+                },
+                {
+                    num: 3,
+                    short: '公開鍵で暗号化',
+                    title: `STEP 3：送信側が「🔓公開鍵」で平文「${plain}」をロック（暗号化）`,
+                    desc: `送信側は受け取った「🔓公開鍵（南京錠）」を使って平文「${plain}」にカギをかけ、中身が見えない暗号文「🔒 ${cipherPreview}」に変換します。`
+                },
+                {
+                    num: 4,
+                    short: '送信と盗聴の失敗',
+                    title: 'STEP 4：暗号文を送信 → 盗聴者が公開鍵で開けようとするが失敗！',
+                    desc: '送信側が暗号文を送ります。盗聴者は箱をコピーし、STEP 2で手に入れた「🔓公開鍵」で開けようとしますが、公開鍵ではロックを解除できず解読に失敗します。'
+                },
+                {
+                    num: 5,
+                    short: '秘密鍵で復号',
+                    title: `STEP 5：受信側が「🗝️秘密鍵」でロックを解除し「${plain}」を復元！`,
+                    desc: `受信側に暗号文が届き、手元に保管していた「🗝️秘密鍵」でロックを解除します。盗聴者に一切中身を知られることなく、元の「${plain}」が安全に復元されました。`
+                }
+            ];
+        } else {
+            return [
+                {
+                    num: 1,
+                    short: '鍵ペアの生成',
+                    title: 'STEP 1：受信側（Webサーバー）が「公開鍵」と「秘密鍵」を生成',
+                    desc: 'HTTPS通信の開始時、Webサーバーが「🔓公開鍵」と「🗝️秘密鍵」のペアを用意します（実際の通信ではサーバー証明書と一緒に公開鍵を送ります）。'
+                },
+                {
+                    num: 2,
+                    short: '公開鍵の配布',
+                    title: 'STEP 2：サーバーが「🔓公開鍵」をブラウザへ送信（盗聴者もコピー）',
+                    desc: 'Webサーバーが「🔓公開鍵」を送信側（ブラウザ）へ送ります。途中の盗聴者も公開鍵を入手しますが、暗号化専用なので安全です。'
+                },
+                {
+                    num: 3,
+                    short: '共通鍵の暗号化',
+                    title: `STEP 3：ブラウザが「🔑共通鍵(${sessionKeyCode})」を作り、公開鍵で暗号化`,
+                    desc: `ブラウザは今後の高速通信で使う「🔑共通鍵(${sessionKeyCode})」を新しく生成し、サーバーの「🔓公開鍵」でロックして誰にも見られない状態にします。`
+                },
+                {
+                    num: 4,
+                    short: '共通鍵の安全共有',
+                    title: 'STEP 4：暗号化した共通鍵を送信（盗聴者は解読不能）→ サーバーが復号',
+                    desc: `暗号化された共通鍵がネットワークを通過します。盗聴者は公開鍵しか持っていないため解読できず、サーバーだけが「🗝️秘密鍵」で「🔑共通鍵(${sessionKeyCode})」を取り出します。`
+                },
+                {
+                    num: 5,
+                    short: '共通鍵で高速暗号化',
+                    title: `STEP 5：共有した「🔑共通鍵」で本番データ「${plain}」を高速暗号化`,
+                    desc: `両者の手元に同じ「🔑共通鍵(${sessionKeyCode})」が安全に揃いました！ブラウザは本番のログイン情報「${plain}」を処理の速い共通鍵暗号で暗号化します。`
+                },
+                {
+                    num: 6,
+                    short: 'HTTPS安全通信完了',
+                    title: `STEP 6：暗号化データを送信 → サーバーが共通鍵で「${plain}」を復号！`,
+                    desc: `本番データが送信され、盗聴者には意味不明な暗号文しか見えません。Webサーバーは共有済みの「🔑共通鍵(${sessionKeyCode})」で即座に復号し、安全に通信が完了します。`
+                }
+            ];
+        }
+    }
+
+    // =========================================================
+    // UI更新（ステップバー・解説・3者の持ち物リスト）
+    // =========================================================
+    function renderStepper() {
+        const steps = getStepsConfig();
+        const bar = document.getElementById('stepperBar');
+        bar.innerHTML = '';
+        steps.forEach(s => {
+            const div = document.createElement('button');
+            div.type = 'button';
+            div.className = 'step-item';
+            if (s.num < currentStep) div.classList.add('done');
             if (s.num === currentStep) div.classList.add('active');
-            else if (s.num < currentStep) div.classList.add('done');
-
-            div.innerHTML = `<div class="step-num">STEP ${s.num}</div><div class="step-title">${s.title}</div>`;
+            div.innerHTML = `
+                <div class="step-num">STEP ${s.num}</div>
+                <div class="step-name">${s.short}</div>
+            `;
             div.addEventListener('click', () => {
-                autoPlay = false;
-                updateAutoButton();
+                stopAutoPlay();
                 goToStep(s.num);
             });
-            grid.appendChild(div);
+            bar.appendChild(div);
         });
     }
 
-    function updateInventory() {
-        const invSender = document.getElementById('invSender');
-        const invHacker = document.getElementById('invHacker');
-        const invReceiver = document.getElementById('invReceiver');
-        const msg = getSecretMsg();
+    function updateNarrationAndInventories() {
+        const steps = getStepsConfig();
+        const maxSteps = steps.length;
+        const plain = getPlainText();
+        cipherPreview = makePseudoCipher(plain);
 
-        let sHtml = '';
-        let hHtml = '';
-        let rHtml = '';
+        document.getElementById('stageStepBadge').textContent = currentStep === 0
+            ? `準備完了（STEP 0 / ${maxSteps}）`
+            : `STEP ${currentStep} / ${maxSteps}`;
+
+        document.getElementById('stageModeTitle').textContent = mode === 'public'
+            ? '基本：公開鍵暗号方式（鍵の受け渡し・施錠・復号）'
+            : '実践：HTTPSのハイブリッド暗号（公開鍵で共通鍵を共有 → 高速通信）';
+
+        if (currentStep === 0) {
+            document.getElementById('narrationIcon').textContent = '💡';
+            document.getElementById('narrationTitle').textContent = '「⏭ 1ステップずつ進む」または「▶ 自動再生」を押してください';
+            document.getElementById('narrationDesc').textContent = mode === 'public'
+                ? '受信側が作った「公開鍵（南京錠）」を送信側へ配り、秘密鍵を持つ受信側だけがデータを開けられる流れを確認します。'
+                : '公開鍵暗号方式を使って「共通鍵」を安全に共有したあと、高速な共通鍵暗号でデータをやり取りするHTTPSの流れを確認します。';
+        } else {
+            const st = steps[currentStep - 1];
+            document.getElementById('narrationIcon').textContent = currentStep === maxSteps ? '🎉' : '🔹';
+            document.getElementById('narrationTitle').textContent = st.title;
+            document.getElementById('narrationDesc').textContent = st.desc;
+        }
+
+        btnNextStep.disabled = currentStep >= maxSteps;
+
+        // 3者のインベントリ（手元の鍵とデータ）更新
+        const senderEl = document.getElementById('senderInv');
+        const hackerEl = document.getElementById('hackerInv');
+        const receiverEl = document.getElementById('receiverInv');
+
+        const senderChips = [];
+        const hackerChips = [];
+        const receiverChips = [];
 
         if (mode === 'public') {
-            sHtml += `<span class="item-chip chip-plain">📄 元データ: ${msg}</span>`;
+            // 送信側
+            senderChips.push(`<div class="inv-chip plain-msg"><span>📄 送信したい平文</span><strong>${plain}</strong></div>`);
             if (currentStep >= 2) {
-                sHtml += `<span class="item-chip chip-pub">🔓 公開鍵（コピー）</span>`;
-                hHtml += `<span class="item-chip chip-pub">🔓 公開鍵（盗聴コピー）</span>`;
+                senderChips.push(`<div class="inv-chip pub-key"><span>🔓 受信側の公開鍵（南京錠）</span><span>入手済</span></div>`);
             }
             if (currentStep >= 3) {
-                sHtml += `<span class="item-chip chip-locked">🔒 暗号文 [${toPseudoCipher(msg)}]</span>`;
+                senderChips.push(`<div class="inv-chip cipher-box"><span>🔒 施錠済み暗号文</span><span>${cipherPreview}</span></div>`);
+            }
+
+            // 盗聴者
+            if (currentStep < 2) {
+                hackerChips.push(`<div class="inv-chip"><span>（まだ通信データなし）</span><span>傍受待機中</span></div>`);
+            }
+            if (currentStep >= 2) {
+                hackerChips.push(`<div class="inv-chip pub-key"><span>🔓 盗み取った公開鍵</span><span>※施錠専用</span></div>`);
             }
             if (currentStep >= 4) {
-                hHtml += `<span class="item-chip chip-locked">🔒 暗号文（傍受）</span>`;
-                hHtml += `<span class="item-chip chip-fail">❌ 公開鍵では解錠不可！</span>`;
+                hackerChips.push(`<div class="inv-chip cipher-box"><span>🔒 盗み取った暗号文</span><span>${cipherPreview}</span></div>`);
+                hackerChips.push(`<div class="inv-chip fail-note"><span>❌ 解読結果</span><span>公開鍵では開けられない！</span></div>`);
+            }
+
+            // 受信側
+            if (currentStep === 0) {
+                receiverChips.push(`<div class="inv-chip"><span>（鍵ペア未生成）</span><span>待機中</span></div>`);
             }
             if (currentStep >= 1) {
-                rHtml += `<span class="item-chip chip-pub">🔓 公開鍵（原本）</span>`;
-                rHtml += `<span class="item-chip chip-priv">🗝️ 秘密鍵（門外不出）</span>`;
+                receiverChips.push(`<div class="inv-chip pub-key"><span>🔓 公開鍵（配布用）</span><span>生成済</span></div>`);
+                receiverChips.push(`<div class="inv-chip priv-key"><span>🗝️ 秘密鍵（復号用）</span><span>厳重保管・社外秘</span></div>`);
             }
-            if (currentStep >= 5 && animProg >= 0.72) {
-                rHtml += `<span class="item-chip chip-plain">📄 復号成功: ${msg}</span>`;
-            } else if (currentStep === 5) {
-                rHtml += `<span class="item-chip chip-priv">🔄 秘密鍵で鍵穴を解錠中...</span>`;
+            if (currentStep >= 5) {
+                receiverChips.push(`<div class="inv-chip plain-msg"><span>✨ 秘密鍵で復号した平文</span><strong>${plain}</strong></div>`);
             }
         } else {
-            sHtml += `<span class="item-chip chip-plain">📄 元データ: ${msg}</span>`;
+            // ハイブリッド暗号モード (STEP 1..6)
+            senderChips.push(`<div class="inv-chip plain-msg"><span>📄 本番ログイン情報</span><strong>${plain}</strong></div>`);
             if (currentStep >= 2) {
-                sHtml += `<span class="item-chip chip-pub">🔓 公開鍵</span>`;
-                hHtml += `<span class="item-chip chip-pub">🔓 公開鍵（傍受）</span>`;
+                senderChips.push(`<div class="inv-chip pub-key"><span>🔓 サーバーの公開鍵</span><span>入手済</span></div>`);
             }
             if (currentStep >= 3) {
-                sHtml += `<span class="item-chip chip-common">🟢 共通鍵（生成）</span>`;
+                senderChips.push(`<div class="inv-chip sym-key"><span>🔑 生成した共通鍵</span><strong>${sessionKeyCode}</strong></div>`);
+            }
+            if (currentStep >= 5) {
+                senderChips.push(`<div class="inv-chip cipher-box"><span>🔒 共通鍵で暗号化済</span><span>${cipherPreview}</span></div>`);
+            }
+
+            // 盗聴者
+            if (currentStep < 2) {
+                hackerChips.push(`<div class="inv-chip"><span>（まだ通信データなし）</span><span>傍受待機中</span></div>`);
+            }
+            if (currentStep >= 2) {
+                hackerChips.push(`<div class="inv-chip pub-key"><span>🔓 サーバーの公開鍵</span><span>コピー済</span></div>`);
             }
             if (currentStep >= 4) {
-                hHtml += `<span class="item-chip chip-locked">🔒 暗号化された共通鍵</span>`;
-                hHtml += `<span class="item-chip chip-fail">❌ 秘密鍵がなく開かない</span>`;
+                hackerChips.push(`<div class="inv-chip fail-note"><span>❌ 共通鍵の盗聴</span><span>公開鍵でロックされ解読不能</span></div>`);
+            }
+            if (currentStep >= 6) {
+                hackerChips.push(`<div class="inv-chip fail-note"><span>❌ 本番データの盗聴</span><span>共通鍵がなく解読不能</span></div>`);
+            }
+
+            // 受信側
+            if (currentStep === 0) {
+                receiverChips.push(`<div class="inv-chip"><span>（鍵ペア未生成）</span><span>待機中</span></div>`);
             }
             if (currentStep >= 1) {
-                rHtml += `<span class="item-chip chip-pub">🔓 公開鍵</span>`;
-                rHtml += `<span class="item-chip chip-priv">🗝️ 秘密鍵（門外不出）</span>`;
+                receiverChips.push(`<div class="inv-chip pub-key"><span>🔓 公開鍵（配布用）</span><span>生成済</span></div>`);
+                receiverChips.push(`<div class="inv-chip priv-key"><span>🗝️ 秘密鍵（復号用）</span><span>厳重保管・社外秘</span></div>`);
             }
-            if (currentStep >= 5 && animProg >= 0.72) {
-                rHtml += `<span class="item-chip chip-common">🟢 共通鍵（共有完了）</span>`;
-            } else if (currentStep === 5) {
-                rHtml += `<span class="item-chip chip-priv">🔄 秘密鍵で共通鍵を復号中...</span>`;
+            if (currentStep >= 4) {
+                receiverChips.push(`<div class="inv-chip sym-key"><span>🔑 復号した共通鍵</span><strong>${sessionKeyCode}</strong></div>`);
             }
-            if (currentStep >= 6 && animProg >= 0.72) {
-                rHtml += `<span class="item-chip chip-plain">📄 共通鍵で復号: ${msg}</span>`;
-                hHtml += `<span class="item-chip chip-fail">❌ 共通鍵を知らないため解読不可</span>`;
+            if (currentStep >= 6) {
+                receiverChips.push(`<div class="inv-chip plain-msg"><span>✨ 共通鍵で復号した平文</span><strong>${plain}</strong></div>`);
             }
         }
 
-        if (!hHtml) hHtml = `<span style="font-size:0.78rem; color:#94a3b8;">（まだ何も傍受していません）</span>`;
-        if (!rHtml) rHtml = `<span style="font-size:0.78rem; color:#94a3b8;">（STEP 1で鍵ペアを生成します）</span>`;
-
-        invSender.innerHTML = sHtml;
-        invHacker.innerHTML = hHtml;
-        invReceiver.innerHTML = rHtml;
+        senderEl.innerHTML = senderChips.join('');
+        hackerEl.innerHTML = hackerChips.join('');
+        receiverEl.innerHTML = receiverChips.join('');
     }
 
     function goToStep(stepNum) {
-        const list = getStepsList();
-        currentStep = Math.max(0, Math.min(list.length, stepNum));
-        animProg = 0.0;
-        autoHoldTimer = 0;
-
-        buildStepper();
-
-        const badge = document.getElementById('explainBadge');
-        const title = document.getElementById('explainTitle');
-        const body = document.getElementById('explainBody');
-
-        if (currentStep === 0) {
-            animProg = 1.0;
-            badge.textContent = 'READY';
-            badge.style.background = '#475569';
-            title.textContent = '準備完了：「1ステップずつ進む」または「自動再生」を押してください';
-            body.textContent = '受信側（Webサーバー）が鍵ペアを作り、公開鍵をインターネット上に配布するところから始まります。';
-        } else {
-            const info = list[currentStep - 1];
-            badge.textContent = `STEP ${info.num} / ${list.length}`;
-            badge.style.background = (currentStep === 5) ? '#059669' : '#0284c7';
-            title.textContent = info.heading;
-            body.textContent = info.body;
-        }
-
-        document.getElementById('btnNextStep').disabled = (currentStep >= list.length);
-        updateInventory();
+        const maxSteps = getStepsConfig().length;
+        currentStep = Math.max(0, Math.min(maxSteps, stepNum));
+        animProg = 0;
+        autoWaitTimer = 0;
+        renderStepper();
+        updateNarrationAndInventories();
     }
 
-    function updateAutoButton() {
-        const btn = document.getElementById('btnAutoPlay');
-        btn.textContent = autoPlay ? '⏸ 一時停止' : '▶ 自動再生';
-        btn.classList.toggle('playing', autoPlay);
+    function stopAutoPlay() {
+        autoPlay = false;
+        btnAutoPlay.textContent = '▶ 自動再生';
+        btnAutoPlay.classList.remove('playing');
     }
 
+    // =========================================================
+    // Canvas 描画ロジック
+    // =========================================================
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
-        const w = rect.width || 900;
-        const h = rect.height || 410;
         const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-            canvas.width = Math.round(w * dpr);
-            canvas.height = Math.round(h * dpr);
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return { w, h };
+        return { w: rect.width, h: rect.height };
     }
 
-    function drawRoundBox(x, y, w, h, r) {
+    function drawPacketBadge(x, y, icon, title, sub, bgColor, borderColor) {
+        ctx.save();
+        ctx.fillStyle = bgColor;
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = bgColor;
+        ctx.shadowBlur = 12;
         ctx.beginPath();
-        if (ctx.roundRect) {
-            ctx.roundRect(x, y, w, h, r);
-        } else {
-            ctx.rect(x, y, w, h);
-        }
+        ctx.roundRect(x - 76, y - 24, 152, 48, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${icon} ${title}`, x, y - 7);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(sub, x, y + 10);
+        ctx.restore();
     }
 
-    function drawActor(x, y, title, sub, borderColor) {
+    function drawActorBox(x, y, icon, title, sub, strokeColor, badgeText, badgeBg) {
         ctx.save();
         ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = borderColor;
+        ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 3;
-        drawRoundBox(x - 66, y - 46, 132, 92, 14);
+        ctx.beginPath();
+        ctx.roundRect(x - 68, y - 54, 136, 108, 16);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 14px sans-serif';
+        ctx.font = '26px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(title, x, y - 10);
+        ctx.fillText(icon, x, y - 22);
+
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(title, x, y + 8);
 
         ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(sub, x, y + 14);
-        ctx.restore();
-    }
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(sub, x, y + 27);
 
-    function drawBadgeItem(x, y, text, bg, border, textColor) {
-        ctx.save();
-        ctx.font = 'bold 12px sans-serif';
-        const w = Math.max(100, ctx.measureText(text).width + 24);
-        const h = 32;
-        ctx.fillStyle = bg;
-        ctx.strokeStyle = border;
-        ctx.lineWidth = 2;
-        drawRoundBox(x - w / 2, y - h / 2, w, h, 8);
-        ctx.fill();
-        ctx.stroke();
+        if (badgeText) {
+            ctx.fillStyle = badgeBg || '#0284c7';
+            ctx.beginPath();
+            ctx.roundRect(x - 62, y + 62, 124, 24, 999);
+            ctx.fill();
 
-        ctx.fillStyle = textColor || '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, x, y);
-        ctx.restore();
-    }
-
-    function drawUnlockAnimation(rx, nodeY, prog, itemLabel) {
-        const boxX = rx;
-        const boxY = nodeY - 105;
-        const isUnlocked = prog >= 0.72;
-
-        ctx.save();
-        const pulse = 0.5 + 0.5 * Math.sin(prog * Math.PI * 8);
-        ctx.fillStyle = isUnlocked
-            ? 'rgba(16, 185, 129, 0.16)'
-            : `rgba(245, 158, 11, ${0.10 + pulse * 0.12})`;
-        ctx.beginPath();
-        ctx.arc(boxX, boxY, 72, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (!isUnlocked) {
-            drawBadgeItem(boxX - 20, boxY, '🔒 暗号箱', '#334155', '#94a3b8', '#ffffff');
-
-            const moveT = Math.min(1, prog / 0.35);
-            const keyX = (rx + 92) - moveT * 48;
-            const rotT = prog > 0.35 ? Math.min(1, (prog - 0.35) / 0.37) : 0;
-            const angle = Math.sin(rotT * Math.PI * 2) * 0.35;
-
-            ctx.save();
-            ctx.translate(keyX, boxY);
-            ctx.rotate(angle);
-            drawBadgeItem(0, 0, '🗝️ 秘密鍵', '#d97706', '#fef08a', '#ffffff');
-            ctx.restore();
-
-            const barW = 130;
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(boxX - barW / 2, boxY + 26, barW, 6);
-            ctx.fillStyle = '#fbbf24';
-            ctx.fillRect(boxX - barW / 2, boxY + 26, barW * (prog / 0.72), 6);
-
-            ctx.fillStyle = '#fde047';
-            ctx.font = 'bold 12px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('🔄 秘密鍵で鍵穴を照合・復号中...', boxX, boxY - 32);
-        } else {
-            const popScale = Math.min(1.08, 0.85 + ((prog - 0.72) / 0.28) * 0.23);
-            ctx.save();
-            ctx.translate(boxX, boxY);
-            ctx.scale(popScale, popScale);
-            drawBadgeItem(0, 0, `🔓 復号完了: ${itemLabel}`, '#059669', '#a7f3d0', '#ffffff');
-            ctx.restore();
-
-            ctx.fillStyle = '#6ee7b7';
-            ctx.font = 'bold 12px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('✨ 秘密鍵と一致！元のデータを取り出しました', boxX, boxY - 32);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillText(badgeText, x, y + 74);
         }
         ctx.restore();
     }
 
-    function drawScene() {
+    function drawCanvas() {
         const { w, h } = resizeCanvas();
         ctx.clearRect(0, 0, w, h);
 
-        const sx = w * 0.16;
-        const hx = w * 0.50;
-        const rx = w * 0.84;
-        const nodeY = h * 0.56;
-        const hackerY = h * 0.83;
-        const msg = getSecretMsg();
+        // 背景グリッド
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 32) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 32) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
 
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        const leftX = w * 0.16;
+        const midX = w * 0.50;
+        const rightX = w * 0.84;
+        const mainY = h * 0.36;
+        const hackerY = h * 0.77;
+
+        const spanLeft = leftX + 76;
+        const spanRight = rightX - 76;
+        const plain = getPlainText();
+
+        // 通信ケーブル（送信側 <-> 受信側）
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(sx + 66, nodeY);
-        ctx.lineTo(rx - 66, nodeY);
+        ctx.moveTo(leftX + 68, mainY);
+        ctx.lineTo(rightX - 68, mainY);
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        // 盗聴タップ線（中央から下へ）
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
         ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 6]);
+        ctx.setLineDash([6, 5]);
         ctx.beginPath();
-        ctx.moveTo(hx, nodeY);
-        ctx.lineTo(hx, hackerY - 34);
+        ctx.moveTo(midX, mainY);
+        ctx.lineTo(midX, hackerY - 40);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
 
-        drawActor(sx, nodeY, '送信側（ブラウザ）', 'Sender', '#38bdf8');
-        drawActor(rx, nodeY, '受信側（サーバー）', 'Receiver', '#34d399');
-
+        // 盗聴者ノード（中央下）
         ctx.save();
-        ctx.fillStyle = '#2d0a14';
-        ctx.strokeStyle = '#fb7185';
+        ctx.fillStyle = '#290d14';
+        ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 2.5;
-        drawRoundBox(hx - 82, hackerY - 32, 164, 64, 12);
+        ctx.beginPath();
+        ctx.roundRect(midX - 95, hackerY - 38, 190, 76, 14);
         ctx.fill();
         ctx.stroke();
+
         ctx.fillStyle = '#fda4af';
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🕵️ 盗聴者（ハッカー）', hx, hackerY - 7);
-        ctx.fillStyle = '#fecdd3';
-        ctx.font = '10px sans-serif';
-        ctx.fillText('通信路のデータをすべて傍受', hx, hackerY + 12);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🕵️ ネットワーク上の盗聴者', midX, hackerY - 16);
+
+        let hackerStatus = '通信線を監視中（すべてコピー）';
+        let hackerColor = '#cbd5e1';
+        if (currentStep === 2) {
+            hackerStatus = '🔓 公開鍵をコピー！（※解読には使えない）';
+            hackerColor = '#7dd3fc';
+        } else if (mode === 'public' && currentStep === 4) {
+            hackerStatus = animProg > 0.55
+                ? '❌ 公開鍵で開けようとしたが失敗！'
+                : '🔒 暗号文を傍受中…';
+            hackerColor = animProg > 0.55 ? '#fb7185' : '#fde047';
+        } else if (mode === 'hybrid' && currentStep === 4) {
+            hackerStatus = animProg > 0.55
+                ? '❌ 暗号化された共通鍵を開けられず失敗！'
+                : '🔒 暗号化共通鍵を傍受中…';
+            hackerColor = animProg > 0.55 ? '#fb7185' : '#fde047';
+        } else if (mode === 'hybrid' && currentStep === 6) {
+            hackerStatus = animProg > 0.55
+                ? '❌ 共通鍵がないため解読不能！'
+                : '🔒 暗号化データを傍受中…';
+            hackerColor = animProg > 0.55 ? '#fb7185' : '#fde047';
+        }
+
+        ctx.fillStyle = hackerColor;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(hackerStatus, midX, hackerY + 10);
         ctx.restore();
 
-        // STEP 0 の初期状態でもこれから使う鍵と元データを表示しておく
-        if (currentStep === 0) {
-            drawBadgeItem(sx, nodeY - 76, `📄 元データ: ${msg}`, '#3b0764', '#c084fc', '#f3e8ff');
-            drawBadgeItem(rx, nodeY - 76, '🔓 公開鍵（待機中）', '#0c4a6e', '#38bdf8', '#bae6fd');
-            drawBadgeItem(rx, nodeY + 74, '🗝️ 秘密鍵（待機中）', '#78350f', '#fbbf24', '#fef3c7');
-            return;
+        // 送信側・受信側ノード
+        let senderBadge = `平文: ${plain}`;
+        let receiverBadge = currentStep >= 1 ? '🗝️ 秘密鍵を厳重保管中' : '鍵ペア未生成';
+
+        if (mode === 'public' && currentStep === 5 && animProg > 0.5) {
+            receiverBadge = `✨ 復号成功: ${plain}`;
+        } else if (mode === 'hybrid' && currentStep >= 4 && currentStep < 6) {
+            receiverBadge = `🔑 共通鍵(${sessionKeyCode})共有済`;
+        } else if (mode === 'hybrid' && currentStep === 6 && animProg > 0.5) {
+            receiverBadge = `✨ 復号成功: ${plain}`;
         }
 
-        if (currentStep >= 1) {
-            drawBadgeItem(rx, nodeY + 74, '🗝️ 秘密鍵（門外不出）', '#78350f', '#fbbf24', '#fef3c7');
-        }
+        drawActorBox(leftX, mainY, '💻', '送信側（ブラウザ）', 'Client', '#38bdf8', senderBadge, '#1d4ed8');
+        drawActorBox(rightX, mainY, '🖥️', '受信側（サーバー）', 'Server', '#34d399', receiverBadge, '#047857');
 
-        if (mode === 'public') {
-            if (currentStep < 3) {
-                drawBadgeItem(sx, nodeY - 76, `📄 元データ: ${msg}`, '#3b0764', '#c084fc', '#f3e8ff');
-            }
+        // ステップごとの移動アニメーション描画
+        const t = Math.min(1, animProg);
 
-            if (currentStep === 1) {
-                const scale = 0.7 + 0.3 * animProg;
+        if (currentStep === 1) {
+            // 受信側の上で鍵ペア生成ポップアップ
+            const scaleY = Math.sin(t * Math.PI) * 6;
+            drawPacketBadge(rightX, mainY - 88 - scaleY, '🔑', '鍵ペア生成完了！', '🔓公開鍵 ＋ 🗝️秘密鍵', '#047857', '#6ee7b7');
+        } else if (currentStep === 2) {
+            // 受信側 -> 送信側 へ「公開鍵」が移動
+            const px = spanRight - (spanRight - spanLeft) * t;
+            drawPacketBadge(px, mainY, '🔓', '公開鍵（南京錠）', '誰でも施錠OK・配布用', '#0284c7', '#ffffff');
+
+            // 中央通過後、盗聴者へコピーが落ちる演出
+            if (t >= 0.5) {
+                const copyT = Math.min(1, (t - 0.5) * 2);
+                const cy = mainY + (hackerY - 45 - mainY) * copyT;
                 ctx.save();
-                ctx.translate(rx, nodeY - 82);
-                ctx.scale(scale, scale);
-                drawBadgeItem(0, 0, '🔓 公開鍵（配布用）', '#0369a1', '#38bdf8', '#ffffff');
+                ctx.globalAlpha = 0.85;
+                drawPacketBadge(midX, cy, '🔓', '公開鍵のコピー', '盗まれても安全', '#334155', '#94a3b8');
                 ctx.restore();
-            } else if (currentStep === 2) {
-                const curX = rx - (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔓 公開鍵（南京錠）', '#0284c7', '#7dd3fc', '#ffffff');
-                if (animProg >= 0.5) {
-                    drawBadgeItem(hx + 145, hackerY, '🔓 公開鍵コピー取得', '#1e293b', '#38bdf8', '#7dd3fc');
-                }
-            } else if (currentStep >= 3) {
-                drawBadgeItem(sx, nodeY + 74, '🔓 公開鍵', '#0c4a6e', '#38bdf8', '#bae6fd');
-                drawBadgeItem(hx + 145, hackerY - 16, '🔓 公開鍵コピー', '#1e293b', '#38bdf8', '#7dd3fc');
             }
-
+        } else if (mode === 'public') {
             if (currentStep === 3) {
-                const label = animProg < 0.5 ? `📄 ${msg} ＋ 🔓` : `🔒 暗号化完了 [${msg}]`;
-                drawBadgeItem(sx, nodeY - 82, label, '#1d4ed8', '#93c5fd', '#ffffff');
+                // 送信側で公開鍵による施錠アニメーション
+                drawPacketBadge(leftX, mainY - 88, '🔒', '公開鍵で施錠完了！', `${plain} → ${cipherPreview}`, '#1e293b', '#38bdf8');
             } else if (currentStep === 4) {
-                const curX = sx + (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔒 暗号化された箱', '#334155', '#cbd5e1', '#ffffff');
-                if (animProg >= 0.48) {
-                    drawBadgeItem(hx + 145, hackerY + 18, '❌ 公開鍵では開かない！', '#881337', '#fb7185', '#ffe4e6');
+                // 送信側 -> 受信側 へ「暗号文」が移動
+                const px = spanLeft + (spanRight - spanLeft) * t;
+                drawPacketBadge(px, mainY, '🔒', '暗号化された箱', cipherPreview, '#334155', '#38bdf8');
+
+                // 中央通過後、盗聴者がコピーして弾かれる演出
+                if (t >= 0.5) {
+                    const copyT = Math.min(1, (t - 0.5) * 2);
+                    const cy = mainY + (hackerY - 45 - mainY) * copyT;
+                    drawPacketBadge(midX, cy, '❌', '公開鍵では開かない！', '秘密鍵が必要', '#be123c', '#fda4af');
                 }
             } else if (currentStep === 5) {
-                drawBadgeItem(hx + 145, hackerY + 18, '❌ 公開鍵では開かない！', '#881337', '#fb7185', '#ffe4e6');
-                drawUnlockAnimation(rx, nodeY, animProg, msg);
+                // 受信側で秘密鍵を使って復号
+                const label = t < 0.5 ? '🗝️ 秘密鍵でロック解除中…' : `✨ 復号完了: ${plain}`;
+                drawPacketBadge(rightX, mainY - 88, '🔓', label, '本人だけが解読可能', '#059669', '#ffffff');
             }
-        }
-
-        if (mode === 'hybrid') {
-            if (currentStep === 1) {
-                drawBadgeItem(rx, nodeY - 82, '🔓 公開鍵（配布用）', '#0369a1', '#38bdf8', '#ffffff');
-            } else if (currentStep === 2) {
-                const curX = rx - (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔓 公開鍵（証明書付）', '#0284c7', '#7dd3fc', '#ffffff');
-            } else if (currentStep === 3) {
-                drawBadgeItem(sx, nodeY - 82, '🔒 公開鍵で[🟢共通鍵]を施錠', '#15803d', '#86efac', '#ffffff');
+        } else {
+            // ハイブリッド暗号モード (STEP 3..6)
+            if (currentStep === 3) {
+                drawPacketBadge(leftX, mainY - 88, '🔒', '共通鍵を公開鍵で施錠', `🔑${sessionKeyCode} をロック`, '#0369a1', '#7dd3fc');
             } else if (currentStep === 4) {
-                const curX = sx + (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔒 暗号化された共通鍵', '#166534', '#4ade80', '#ffffff');
-                if (animProg >= 0.5) {
-                    drawBadgeItem(hx + 150, hackerY, '❌ 共通鍵を取り出せない', '#881337', '#fb7185', '#ffe4e6');
+                const px = spanLeft + (spanRight - spanLeft) * t;
+                drawPacketBadge(px, mainY, '🔒', '暗号化された共通鍵', `中身: 🔑${sessionKeyCode}`, '#0284c7', '#ffffff');
+                if (t >= 0.5) {
+                    const copyT = Math.min(1, (t - 0.5) * 2);
+                    const cy = mainY + (hackerY - 45 - mainY) * copyT;
+                    drawPacketBadge(midX, cy, '❌', '解読失敗！', '秘密鍵がないため開かず', '#be123c', '#fda4af');
                 }
             } else if (currentStep === 5) {
-                drawBadgeItem(sx, nodeY - 76, '🟢 共通鍵（共有済）', '#15803d', '#86efac', '#ffffff');
-                drawBadgeItem(hx + 150, hackerY, '❌ 共通鍵を知らない', '#881337', '#fb7185', '#ffe4e6');
-                drawUnlockAnimation(rx, nodeY, animProg, '🟢 共通鍵');
+                drawPacketBadge(leftX, mainY - 88, '🔑', `共通鍵(${sessionKeyCode})で高速暗号化`, `${plain} → ${cipherPreview}`, '#047857', '#6ee7b7');
             } else if (currentStep === 6) {
-                drawBadgeItem(sx, nodeY + 74, '🟢 共通鍵', '#15803d', '#86efac', '#ffffff');
-                drawBadgeItem(rx, nodeY - 76, '🟢 共通鍵', '#15803d', '#86efac', '#ffffff');
-                drawBadgeItem(hx + 150, hackerY, '❌ 共通鍵がなく解読不能', '#881337', '#fb7185', '#ffe4e6');
-
-                const curX = sx + (rx - sx) * animProg;
-                const boxLabel = animProg >= 0.85 ? `📄 復号成功: ${msg}` : `🟢 共通鍵で高速暗号化 [${msg}]`;
-                drawBadgeItem(curX, nodeY - 78, boxLabel, '#047857', '#6ee7b7', '#ffffff');
+                const px = spanLeft + (spanRight - spanLeft) * t;
+                drawPacketBadge(px, mainY, '🛡️', 'HTTPS暗号化通信中', cipherPreview, '#059669', '#ffffff');
+                if (t >= 0.5) {
+                    const copyT = Math.min(1, (t - 0.5) * 2);
+                    const cy = mainY + (hackerY - 45 - mainY) * copyT;
+                    drawPacketBadge(midX, cy, '❌', '解読不能！', '共通鍵を知らないため', '#be123c', '#fda4af');
+                }
             }
         }
     }
 
-    document.getElementById('btnNextStep').addEventListener('click', () => {
-        autoPlay = false;
-        updateAutoButton();
-        goToStep(currentStep + 1);
+    // =========================================================
+    // イベント・アニメーションループ
+    // =========================================================
+    tabPublicKey.addEventListener('click', () => {
+        if (mode === 'public') return;
+        mode = 'public';
+        tabPublicKey.classList.add('active');
+        tabHybrid.classList.remove('active');
+        stopAutoPlay();
+        goToStep(0);
     });
 
-    document.getElementById('btnAutoPlay').addEventListener('click', () => {
-        const list = getStepsList();
-        if (currentStep >= list.length && animProg >= 1.0) {
+    tabHybrid.addEventListener('click', () => {
+        if (mode === 'hybrid') return;
+        mode = 'hybrid';
+        tabHybrid.classList.add('active');
+        tabPublicKey.classList.remove('active');
+        stopAutoPlay();
+        goToStep(0);
+    });
+
+    btnNextStep.addEventListener('click', () => {
+        stopAutoPlay();
+        const maxSteps = getStepsConfig().length;
+        if (currentStep < maxSteps) {
+            goToStep(currentStep + 1);
+        }
+    });
+
+    btnAutoPlay.addEventListener('click', () => {
+        if (autoPlay) {
+            stopAutoPlay();
+            return;
+        }
+        const maxSteps = getStepsConfig().length;
+        if (currentStep >= maxSteps) {
             goToStep(1);
         } else if (currentStep === 0) {
             goToStep(1);
         }
-        autoPlay = !autoPlay;
-        updateAutoButton();
+        autoPlay = true;
+        btnAutoPlay.textContent = '⏸ 自動再生を一時停止';
+        btnAutoPlay.classList.add('playing');
     });
 
-    document.getElementById('btnReset').addEventListener('click', () => {
-        autoPlay = false;
-        updateAutoButton();
+    btnReset.addEventListener('click', () => {
+        stopAutoPlay();
         goToStep(0);
     });
 
-    document.getElementById('secretMsgInput').addEventListener('input', updateInventory);
-
-    document.getElementById('tabPublicKey').addEventListener('click', () => {
-        mode = 'public';
-        document.getElementById('tabPublicKey').classList.add('active');
-        document.getElementById('tabHybrid').classList.remove('active');
-        autoPlay = false;
-        updateAutoButton();
-        goToStep(0);
+    document.getElementById('btnRandomMsg').addEventListener('click', () => {
+        const cur = getPlainText();
+        const others = MSG_CANDIDATES.filter(m => m !== cur);
+        plainInput.value = others[Math.floor(Math.random() * others.length)];
+        updateNarrationAndInventories();
     });
 
-    document.getElementById('tabHybrid').addEventListener('click', () => {
-        mode = 'hybrid';
-        document.getElementById('tabHybrid').classList.add('active');
-        document.getElementById('tabPublicKey').classList.remove('active');
-        autoPlay = false;
-        updateAutoButton();
-        goToStep(0);
+    plainInput.addEventListener('input', () => {
+        updateNarrationAndInventories();
     });
 
-    let lastTs = performance.now();
-    function loop(ts) {
-        const dt = Math.min(0.05, (ts - lastTs) / 1000);
-        lastTs = ts;
+    window.onload = function () {
+        goToStep(0);
+        let lastTs = performance.now();
+        function loop(ts) {
+            const dt = Math.min(0.05, (ts - lastTs) / 1000);
+            lastTs = ts;
 
-        if (currentStep > 0 && animProg < 1.0) {
-            const prevProg = animProg;
-            const duration = getStepDuration(currentStep);
-            animProg = Math.min(1.0, animProg + dt / duration);
-            if (prevProg < 0.72 && animProg >= 0.72) {
-                updateInventory();
-            }
-        } else if (autoPlay && currentStep > 0 && animProg >= 1.0) {
-            autoHoldTimer += dt;
-            if (autoHoldTimer >= 1.2) {
-                const list = getStepsList();
-                if (currentStep < list.length) {
-                    goToStep(currentStep + 1);
-                } else {
-                    autoPlay = false;
-                    updateAutoButton();
+            if (currentStep > 0 && animProg < 1.0) {
+                animProg = Math.min(1.0, animProg + dt * 0.65); // 約1.5秒で1ステップの移動が完了
+                if (animProg >= 1.0) {
+                    updateNarrationAndInventories();
+                }
+            } else if (autoPlay) {
+                autoWaitTimer += dt;
+                if (autoWaitTimer >= 1.6) { // 移動完了後1.6秒間見せてから次のステップへ
+                    autoWaitTimer = 0;
+                    const maxSteps = getStepsConfig().length;
+                    if (currentStep < maxSteps) {
+                        goToStep(currentStep + 1);
+                    } else {
+                        stopAutoPlay();
+                    }
                 }
             }
+
+            drawCanvas();
+            requestAnimationFrame(loop);
         }
-
-        drawScene();
         requestAnimationFrame(loop);
-    }
-
-    goToStep(0);
-    requestAnimationFrame(loop);
-});
+    };
+})();
 </script>
 </body>
 </html>
