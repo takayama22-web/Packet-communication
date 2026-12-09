@@ -270,7 +270,7 @@
         .canvas-box {
             position: relative;
             width: 100%;
-            height: 400px;
+            height: 430px;
             background-color: #0f172a;
         }
 
@@ -425,7 +425,7 @@
         </div>
         <div class="summary-col">
             <h3>🏛️ 認証局（CA）とデジタル証明書の役割</h3>
-            <p>攻撃者が「私が公式銀行です」と偽の公開鍵を配る<strong>なりすまし</strong>を防ぐため、信頼できる第三者機関である<strong>認証局（CA）</strong>が持ち主を審査し、<strong>CAの秘密鍵で電子署名をつけた「デジタル証明書」</strong>を発行します。</p>
+            <p>攻撃者が「私が公式銀行です」と偽の公開鍵を配る<strong>なりすまし</strong>を防ぐため、信頼できる第三者機関である<strong>認証局（CA）</strong>が持ち主を審査し、<strong>CAの秘密鍵で電子署名をつけた「デジタル証明書」</strong>を発行します。一般的なWebサイトの検証には、生徒の端末（OSやブラウザ）に最初から内蔵されている主要な認証局の公開鍵が使われます。</p>
         </div>
     </div>
 </section>
@@ -485,15 +485,15 @@
                 bannerType: 'info'
             },
             {
-                title: '③ デジタル証明書をブラウザへ送信',
-                fullTitle: 'ステップ 3：Webサーバーが「デジタル証明書（公開鍵＋CAの署名）」をブラウザへ送る',
-                desc: '生徒のブラウザがWebサイトにアクセスすると、サーバーから公開鍵入りの「デジタル証明書」が送られてきます。（※「改ざん実験」ON時は偽サイトの偽証明書が送られます）',
+                title: '③ デジタル証明書を生徒の端末へ送信',
+                fullTitle: 'ステップ 3：Webサーバーが「デジタル証明書（公開鍵＋CAの署名）」を生徒の端末へ送る',
+                desc: '生徒の端末がWebサイトにアクセスすると、サーバーから公開鍵入りの「デジタル証明書」が送られてきます。（※「改ざん実験」ON時は偽サイトの偽証明書が送られます）',
                 bannerType: 'info'
             },
             {
-                title: '④ ブラウザ内蔵のCA公開鍵で検証',
-                fullTitle: 'ステップ 4：【検証中】ブラウザにあらかじめ入っている「CAの公開鍵」で証明書を検証！',
-                desc: 'スマホやPCのブラウザには、世界中の信頼できる認証局（CA）の「公開鍵」が最初から組み込まれています。そのCA公開鍵を使って、証明書の署名が本物かをチェックします。',
+                title: '④ 端末内蔵のCA公開鍵で検証',
+                fullTitle: 'ステップ 4：【検証中】生徒の端末に内蔵されている「CAの公開鍵」で証明書を検証！',
+                desc: '一般的なWebサイトで使われる主要な認証局（CA）の公開鍵は、生徒の端末（OSやブラウザ）にあらかじめ内蔵されています（※社内専用CAなどは手動追加が必要）。そのCA公開鍵で証明書の署名を検証します。',
                 bannerType: 'info'
             },
             {
@@ -572,7 +572,7 @@
                 : 'ステップ 5：【なりすまし警告！】認証局（CA）の署名がなく偽サイトをブロック！';
             document.getElementById('explainDesc').textContent = currentMode === 'basic'
                 ? '届いた偽造文書（900万円に改ざん）のハッシュ値と、電子署名から復号した元のハッシュ値が食い違ったため、改ざんを自動検知して拒否しました！'
-                : '偽サーバーが勝手に作った証明書は、認証局（CA）の秘密鍵で署名されていないためブラウザのCA公開鍵で検証に失敗し、危険なサイトとして警告を表示します！';
+                : '偽サーバーが勝手に作った証明書は、認証局（CA）の秘密鍵で署名されていないため生徒の端末に内蔵されたCA公開鍵で検証に失敗し、危険なサイトとして警告を表示します！';
         } else {
             if (current.bannerType === 'alert') banner.classList.add('alert');
             if (current.bannerType === 'success') banner.classList.add('success');
@@ -641,7 +641,7 @@
     });
 
     // =========================================================
-    // 3. Canvas 描画アイコン・パーツヘルパー
+    // 3. Canvas 描画アイコン・パーツヘルパー（重なり完全解消版）
     // =========================================================
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
@@ -660,27 +660,27 @@
         ctx.strokeStyle = borderColor;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(x, y, 18, 0, Math.PI * 2);
+        ctx.arc(x, y, 17, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.font = '16px sans-serif';
+        ctx.font = '15px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(emoji, x, y + 1);
 
         if (label) {
             ctx.fillStyle = borderColor;
-            ctx.font = 'bold 11px sans-serif';
-            ctx.fillText(label, x, y + 29);
+            ctx.font = 'bold 10.5px sans-serif';
+            ctx.fillText(label, x, y + 27);
         }
         ctx.restore();
     }
 
     function drawDataPacket(x, y, text, statusType, subBadge) {
         ctx.save();
-        const boxW = 196;
-        const boxH = 46;
+        const boxW = 212;
+        const boxH = 44;
         let bg = '#064e3b';
         let border = '#34d399';
         let subColor = '#6ee7b7';
@@ -758,18 +758,21 @@
         // モード1：基本・電子署名で本人確認（5段階）
         // =====================================================
         if (currentMode === 'basic') {
-            const senderX = w * 0.16;
-            const receiverX = w * 0.84;
+            const senderX = w * 0.17;
+            const receiverX = w * 0.83;
             const mainY = h * 0.36;
             const midX = w * 0.50;
-            const attackerY = h * 0.78;
+            const attackerY = h * 0.81;
+
+            const boxHalfW = 92; // 横幅184pxにして2つの鍵ラベルが絶対に重ならない幅を確保
+            const boxHalfH = 66;
 
             // 通信線
             ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
             ctx.lineWidth = 4;
             ctx.beginPath();
-            ctx.moveTo(senderX + 68, mainY);
-            ctx.lineTo(receiverX - 68, mainY);
+            ctx.moveTo(senderX + boxHalfW, mainY);
+            ctx.lineTo(receiverX - boxHalfW, mainY);
             ctx.stroke();
 
             // 攻撃者ライン
@@ -778,7 +781,7 @@
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
             ctx.moveTo(midX, mainY + 6);
-            ctx.lineTo(midX, attackerY - 34);
+            ctx.lineTo(midX, attackerY - 36);
             ctx.stroke();
             ctx.setLineDash([]);
 
@@ -788,16 +791,16 @@
             ctx.strokeStyle = '#fbbf24';
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.roundRect(senderX - 68, mainY - 62, 136, 124, 14);
+            ctx.roundRect(senderX - boxHalfW, mainY - boxHalfH, boxHalfW * 2, boxHalfH * 2, 14);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 14px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('🖋️ 送信側（本人）', senderX, mainY - 36);
+            ctx.fillText('🖋️ 送信側（本人）', senderX, mainY - 40);
             ctx.fillStyle = '#94a3b8';
             ctx.font = 'bold 11px sans-serif';
-            ctx.fillText('文書作成者', senderX, mainY - 18);
+            ctx.fillText('文書作成者', senderX, mainY - 22);
             ctx.restore();
 
             // 受信側ボックス
@@ -806,25 +809,25 @@
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.roundRect(receiverX - 68, mainY - 62, 136, 124, 14);
+            ctx.roundRect(receiverX - boxHalfW, mainY - boxHalfH, boxHalfW * 2, boxHalfH * 2, 14);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 14px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('🔍 受信側（検証者）', receiverX, mainY - 36);
+            ctx.fillText('🔍 受信側（検証者）', receiverX, mainY - 40);
             ctx.fillStyle = '#94a3b8';
             ctx.font = 'bold 11px sans-serif';
-            ctx.fillText('本人確認する相手', receiverX, mainY - 18);
+            ctx.fillText('本人確認する相手', receiverX, mainY - 22);
             ctx.restore();
 
-            // 中央攻撃者ボックス
+            // 中央攻撃者ボックス（横幅330pxに拡大してはみ出し防止）
             ctx.save();
             ctx.fillStyle = '#27121b';
             ctx.strokeStyle = '#fb7185';
             ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.roundRect(midX - 125, attackerY - 34, 250, 68, 12);
+            ctx.roundRect(midX - 165, attackerY - 36, 330, 72, 12);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#fda4af';
@@ -838,28 +841,28 @@
             ctx.fillStyle = tamperMode ? '#fb7185' : '#94a3b8';
             ctx.font = 'bold 11px sans-serif';
             ctx.fillText(
-                tamperMode ? '文書を偽物にすり替え（秘密鍵は持っていない）' : 'データ通過を監視中（スイッチONで改ざん実験可）',
+                tamperMode ? '文書を偽物にすり替え（秘密鍵は未所持）' : 'データ通過を監視中（上部ボタンで改ざん実験可）',
                 midX,
-                attackerY + 11
+                attackerY + 12
             );
             ctx.restore();
 
-            // 送信側の「秘密鍵」は常に送信側の手元に保管
-            drawBadgeIcon(senderX - 30, mainY + 22, '🗝️', '#fbbf24', '#451a03', '秘密鍵(署名用)');
+            // 送信側の「秘密鍵」は左側に十分な間隔をとって配置
+            drawBadgeIcon(senderX - 44, mainY + 20, '🗝️', '#fbbf24', '#451a03', '秘密鍵');
 
             if (stepIndex === 0) {
-                drawBadgeIcon(senderX + 30, mainY + 22, '🔓', '#38bdf8', '#0c4a6e', '公開鍵(検証用)');
-                drawDataPacket(senderX, mainY + 96, selectedDoc, 'normal', origHash);
+                drawBadgeIcon(senderX + 44, mainY + 20, '🔓', '#38bdf8', '#0c4a6e', '公開鍵');
+                drawDataPacket(senderX, mainY + 102, selectedDoc, 'normal', origHash);
                 ctx.fillStyle = '#fde047';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('✨ 署名用の「秘密鍵」と検証用の「公開鍵」を作成！', senderX + 20, mainY - 76);
+                ctx.fillText('✨ 署名用の「秘密鍵」と検証用の「公開鍵」を作成！', senderX + 35, mainY - 82);
             } else if (stepIndex === 1) {
                 const signedDone = p > 0.45;
-                drawBadgeIcon(senderX + 30, mainY + 22, '🔓', '#38bdf8', '#0c4a6e', '公開鍵(検証用)');
+                drawBadgeIcon(senderX + 44, mainY + 20, '🔓', '#38bdf8', '#0c4a6e', '公開鍵');
                 drawDataPacket(
                     senderX,
-                    mainY + 96,
+                    mainY + 102,
                     signedDone ? `📜 電子署名 [${origHash}]` : origHash,
                     signedDone ? 'signed' : 'normal',
                     signedDone ? '🗝️ 秘密鍵で署名作成完了！' : '文書の要約（ハッシュ値）を計算中…'
@@ -876,17 +879,17 @@
                     passedMid ? 'tampered' : 'signed',
                     passedMid ? '⚠️ 攻撃者が文書を書き換えた！' : '📜 文書 ＋ 電子署名 ＋ 公開鍵を送信中'
                 );
-                drawBadgeIcon(curX, mainY - 54, '🔓', '#38bdf8', '#0c4a6e', '');
+                drawBadgeIcon(curX, mainY - 56, '🔓', '#38bdf8', '#0c4a6e', '');
             } else if (stepIndex === 3) {
                 // Step 4: 受信側が送信側の「公開鍵」で電子署名を復号（ゆっくり進行）
                 const decoded = stepProgress >= 0.55;
-                drawBadgeIcon(receiverX - 28, mainY + 22, '🔓', '#38bdf8', '#0c4a6e', '送信側の公開鍵');
+                drawBadgeIcon(receiverX, mainY + 20, '🔓', '#38bdf8', '#0c4a6e', '送信側の公開鍵');
                 drawDataPacket(
                     receiverX,
-                    mainY + 96,
+                    mainY + 102,
                     decoded ? `取り出した要約: ${origHash}` : '📜 電子署名を公開鍵で検証中…',
                     decoded ? 'cert' : 'signed',
-                    decoded ? '✅ 秘密鍵を持つ本人作成の署名と確認！' : '🔓 公開鍵で署名を復号中…'
+                    decoded ? '✅ 秘密鍵を持つ本人作成と確認！' : '🔓 公開鍵で署名を復号中…'
                 );
 
                 ctx.save();
@@ -894,24 +897,24 @@
                 ctx.strokeStyle = '#60a5fa';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.roundRect(w * 0.5 - 185, 16, 370, 38, 999);
+                ctx.roundRect(w * 0.5 - 195, 14, 390, 36, 999);
                 ctx.fill();
                 ctx.stroke();
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 13px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('🔓 送信側の「公開鍵」で電子署名を復号して照合中…', w * 0.5, 35);
+                ctx.fillText('🔓 送信側の「公開鍵」で電子署名を復号して照合中…', w * 0.5, 32);
                 ctx.restore();
             } else if (stepIndex === 4) {
                 // Step 5: 最終判定結果
-                drawBadgeIcon(receiverX - 28, mainY + 22, '🔓', '#38bdf8', '#0c4a6e', '送信側の公開鍵');
+                drawBadgeIcon(receiverX, mainY + 20, '🔓', '#38bdf8', '#0c4a6e', '送信側の公開鍵');
                 const receivedDoc = tamperMode ? tamperedDoc : selectedDoc;
                 const receivedHash = tamperMode ? tamperedHash : origHash;
 
                 drawDataPacket(
                     receiverX,
-                    mainY + 96,
+                    mainY + 102,
                     receivedDoc,
                     tamperMode ? 'tampered' : 'normal',
                     tamperMode ? `❌ 不一致 (${receivedHash} ≠ ${origHash})` : `✅ ハッシュ一致 (${origHash})`
@@ -922,7 +925,7 @@
                 ctx.strokeStyle = tamperMode ? '#fb7185' : '#34d399';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.roundRect(w * 0.5 - 205, 16, 410, 38, 999);
+                ctx.roundRect(w * 0.5 - 210, 14, 420, 36, 999);
                 ctx.fill();
                 ctx.stroke();
                 ctx.fillStyle = '#ffffff';
@@ -934,7 +937,7 @@
                         ? '🚨 改ざん検知！署名と本文が一致しないためデータ破棄'
                         : '✅ 本人確認＆非改ざん証明完了！安全に受理しました',
                     w * 0.5,
-                    35
+                    32
                 );
                 ctx.restore();
             }
@@ -944,18 +947,21 @@
         // モード2：実践・認証局（CA）とデジタル証明書（6段階）
         // =====================================================
         if (currentMode === 'ca') {
-            const browserX = w * 0.15;
-            const serverX = w * 0.85;
+            const browserX = w * 0.16;
+            const serverX = w * 0.84;
             const caX = w * 0.50;
-            const mainY = h * 0.42;
-            const caY = h * 0.78;
+            const mainY = h * 0.35;
+            const caY = h * 0.82;
 
-            // ブラウザ ⇔ サーバー 通信線
+            const boxHalfW = 84;
+            const boxHalfH = 62;
+
+            // 生徒の端末 ⇔ サーバー 通信線
             ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
             ctx.lineWidth = 4;
             ctx.beginPath();
-            ctx.moveTo(browserX + 66, mainY);
-            ctx.lineTo(serverX - 66, mainY);
+            ctx.moveTo(browserX + boxHalfW, mainY);
+            ctx.lineTo(serverX - boxHalfW, mainY);
             ctx.stroke();
 
             // サーバー ⇔ 認証局(CA) 申請ライン
@@ -963,27 +969,27 @@
             ctx.lineWidth = 2.5;
             ctx.setLineDash([6, 5]);
             ctx.beginPath();
-            ctx.moveTo(serverX - 30, mainY + 62);
-            ctx.lineTo(caX + 120, caY);
+            ctx.moveTo(serverX - 20, mainY + boxHalfH);
+            ctx.lineTo(caX + 195, caY);
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // ブラウザボックス
+            // 生徒の端末ボックス
             ctx.save();
             ctx.fillStyle = '#1e293b';
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.roundRect(browserX - 66, mainY - 60, 132, 120, 14);
+            ctx.roundRect(browserX - boxHalfW, mainY - boxHalfH, boxHalfW * 2, boxHalfH * 2, 14);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 13px sans-serif';
+            ctx.font = 'bold 13.5px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('💻 生徒のブラウザ', browserX, mainY - 35);
+            ctx.fillText('📱 生徒の端末', browserX, mainY - 38);
             ctx.fillStyle = '#94a3b8';
-            ctx.font = '10px sans-serif';
-            ctx.fillText('CAの公開鍵を内蔵済', browserX, mainY - 18);
+            ctx.font = '10.5px sans-serif';
+            ctx.fillText('主要CAの公開鍵を内蔵', browserX, mainY - 20);
             ctx.restore();
 
             // Webサーバーボックス
@@ -992,49 +998,54 @@
             ctx.strokeStyle = tamperMode ? '#fb7185' : '#34d399';
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.roundRect(serverX - 66, mainY - 60, 132, 120, 14);
+            ctx.roundRect(serverX - boxHalfW, mainY - boxHalfH, boxHalfW * 2, boxHalfH * 2, 14);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 13px sans-serif';
+            ctx.font = 'bold 13.5px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(tamperMode ? '😈 偽装サイト' : '🏦 公式Webサーバー', serverX, mainY - 35);
+            ctx.fillText(tamperMode ? '😈 偽装サイト' : '🏦 公式Webサーバー', serverX, mainY - 38);
             ctx.fillStyle = tamperMode ? '#fda4af' : '#94a3b8';
-            ctx.font = '10px sans-serif';
-            ctx.fillText(tamperMode ? 'CAの署名なし(偽鍵)' : '証明書を提示する側', serverX, mainY - 18);
+            ctx.font = '10.5px sans-serif';
+            ctx.fillText(tamperMode ? 'CAの署名なし(偽鍵)' : '証明書を提示する側', serverX, mainY - 20);
             ctx.restore();
 
-            // 認証局（CA）ボックス
+            // 認証局（CA）ボックス（横幅400px・高さ86pxに拡大し、左に文字・右端に鍵を完全分離）
+            const caBoxW = 400;
+            const caBoxH = 86;
             ctx.save();
             ctx.fillStyle = '#1e1b4b';
             ctx.strokeStyle = '#fbbf24';
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.roundRect(caX - 125, caY - 36, 250, 72, 12);
+            ctx.roundRect(caX - caBoxW / 2, caY - caBoxH / 2, caBoxW, caBoxH, 14);
             ctx.fill();
             ctx.stroke();
+
+            const textCenterX = caX - 34;
             ctx.fillStyle = '#fde047';
             ctx.font = 'bold 13px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('🏛️ 認証局（CA：信頼できる第三者機関）', caX, caY - 14);
+            ctx.fillText('🏛️ 認証局（CA：信頼できる第三者機関）', textCenterX, caY - 15);
             ctx.fillStyle = '#cbd5e1';
             ctx.font = '11px sans-serif';
-            ctx.fillText('持ち主の実在を審査し、CAの秘密鍵で証明書に署名', caX, caY + 10);
+            ctx.fillText('持ち主の実在を審査し、CAの秘密鍵で証明書に署名', textCenterX, caY + 12);
             ctx.restore();
 
-            // ブラウザ内蔵のCA公開鍵 & CA手元のCA秘密鍵
-            drawBadgeIcon(browserX, mainY + 20, '🔓', '#fbbf24', '#451a03', '内蔵CA公開鍵');
-            drawBadgeIcon(caX + 95, caY, '🗝️', '#fbbf24', '#451a03', '');
+            // 端末内蔵のCA公開鍵 & CAボックス右端のCA秘密鍵（文字と重ならない専用スペース）
+            drawBadgeIcon(browserX, mainY + 18, '🔓', '#fbbf24', '#451a03', '端末内蔵のCA公開鍵');
+            drawBadgeIcon(caX + 154, caY - 8, '🗝️', '#fbbf24', '#451a03', 'CA秘密鍵');
 
             if (stepIndex === 0) {
                 const curX = serverX + (caX - serverX) * p;
-                const curY = (mainY + 30) + (caY - 20 - (mainY + 30)) * p;
+                const curY = (mainY + 25) + (caY - 78 - (mainY + 25)) * p;
                 drawDataPacket(curX, curY, '公開鍵 ＋ 組織申請書', 'cert', '🏛️ 認証局へ審査申請中…');
             } else if (stepIndex === 1) {
                 const issued = p > 0.45;
+                // CAボックスの十分上側（caY - 82）に配置し、CAボックス上枠と重ならないようにする
                 drawDataPacket(
-                    caX - 25,
-                    caY - 68,
+                    caX,
+                    caY - 82,
                     issued ? '📜 デジタル証明書(CA署名済)' : '審査・本人確認中…',
                     issued ? 'signed' : 'cert',
                     issued ? '🗝️ CAの秘密鍵で電子署名完了！' : '実在確認中'
@@ -1049,28 +1060,28 @@
                     tamperMode ? 'CAの正規署名なし！' : 'サーバー公開鍵 ＋ CAの電子署名'
                 );
             } else if (stepIndex === 3) {
-                // Step 4: ブラウザが内蔵のCA公開鍵で証明書を検証（ゆっくり進行）
+                // Step 4: 生徒の端末が内蔵のCA公開鍵で証明書を検証（ゆっくり進行）
                 ctx.save();
                 ctx.fillStyle = '#1e3a8a';
                 ctx.strokeStyle = '#60a5fa';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.roundRect(w * 0.5 - 195, 16, 390, 38, 999);
+                ctx.roundRect(w * 0.5 - 205, 14, 410, 36, 999);
                 ctx.fill();
                 ctx.stroke();
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 13px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('🔓 ブラウザ内蔵の「CA公開鍵」で証明書の署名を検証中…', w * 0.5, 35);
+                ctx.fillText('🔓 端末内蔵の「CA公開鍵」で証明書の署名を検証中…', w * 0.5, 32);
                 ctx.restore();
 
                 drawDataPacket(
                     browserX,
-                    mainY + 95,
+                    mainY + 100,
                     tamperMode ? '⚠️ 偽証明書を検証中…' : '📜 デジタル証明書を検証中…',
                     tamperMode ? 'tampered' : 'cert',
-                    'CA公開鍵で署名チェック中'
+                    '端末内蔵のCA公開鍵で署名チェック中'
                 );
             } else if (stepIndex === 4) {
                 // Step 5: 検証完了
@@ -1079,7 +1090,7 @@
                 ctx.strokeStyle = tamperMode ? '#fb7185' : '#34d399';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.roundRect(w * 0.5 - 210, 16, 420, 38, 999);
+                ctx.roundRect(w * 0.5 - 215, 14, 430, 36, 999);
                 ctx.fill();
                 ctx.stroke();
                 ctx.fillStyle = '#ffffff';
@@ -1091,16 +1102,16 @@
                         ? '🚨 警告！偽の証明書のため接続をブロックしました'
                         : '✅ 認証局(CA)の保証確認！間違いなく公式サーバーです',
                     w * 0.5,
-                    35
+                    32
                 );
                 ctx.restore();
 
                 drawDataPacket(
                     browserX,
-                    mainY + 95,
+                    mainY + 100,
                     tamperMode ? '❌ なりすましサイト検知' : '🔓 正規のサーバー公開鍵',
                     tamperMode ? 'tampered' : 'normal',
-                    tamperMode ? 'ブラウザが危険警告を表示' : '✅ 認証局(CA)により正当性保証'
+                    tamperMode ? '端末が危険警告を表示' : '✅ 認証局(CA)により正当性保証'
                 );
             } else if (stepIndex === 5) {
                 const curX = browserX + (serverX - browserX) * p;
