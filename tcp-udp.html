@@ -70,6 +70,30 @@
             color: #cbd5e1;
         }
 
+        .target-word-badge {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 0.75rem;
+            padding: 0.45rem 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+
+        .target-word-val {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            color: #38bdf8;
+            background: #0f172a;
+            padding: 0.18rem 0.6rem;
+            border-radius: 0.45rem;
+        }
+
         /* 操作バー */
         .control-bar {
             max-width: 1360px;
@@ -412,7 +436,11 @@
         <div>
             <span class="badge-tag">高校「情報I」トランスポート層のプロトコル比較</span>
             <h1>TCP（信頼性重視） vs UDP（リアルタイム性重視）同時比較シミュレーター</h1>
-            <p class="header-sub">8分割したメッセージ「INFO-101」を同時に送信。パケット損失（通信エラー）が起きたときの両者の振る舞いを比べよう。</p>
+            <p class="header-sub">8分割したメッセージをランダムに選んで同時送信。パケット損失（通信エラー）が起きたときの両者の振る舞いを比べよう。</p>
+        </div>
+        <div class="target-word-badge">
+            <span>送信データ:</span>
+            <span id="targetWordDisplay" class="target-word-val">INFO-101</span>
         </div>
     </div>
 </header>
@@ -537,8 +565,26 @@
 
 <script>
 (function () {
-    const PAYLOAD = ['I', 'N', 'F', 'O', '-', '1', '0', '1'];
-    const TOTAL_PKTS = PAYLOAD.length;
+    // 8文字の送信メッセージ候補（6種類）
+    const MESSAGE_CANDIDATES = [
+        '情報Ⅰを学ぼう！',
+        'NET-WORK',
+        'PROT-COL',
+        '登山大好き！！',
+        'DATA-201',
+        'たかやまのぶゆき'
+    ];
+
+    let currentMessage = MESSAGE_CANDIDATES[0];
+    let PAYLOAD = currentMessage.split('');
+    const TOTAL_PKTS = 8;
+
+    function pickRandomMessage() {
+        const others = MESSAGE_CANDIDATES.filter(m => m !== currentMessage);
+        currentMessage = others[Math.floor(Math.random() * others.length)];
+        PAYLOAD = currentMessage.split('');
+        document.getElementById('targetWordDisplay').textContent = currentMessage;
+    }
 
     let simSpeed = 1.0;
     let isPaused = false;
@@ -614,14 +660,14 @@
     let tcp = {
         running: false,
         elapsed: 0,
-        currentSeq: 0,      // 0 .. 7
-        phase: 'IDLE',      // 'IDLE' | 'SENDING_DATA' | 'WAIT_TIMEOUT' | 'SENDING_ACK' | 'DONE'
-        packet: null,       // { seq, char, pos: 0..1, willDrop, dropped, dropPos, isRetransmit }
-        ack: null,          // { seq, pos: 1..0 }
+        currentSeq: 0,
+        phase: 'IDLE',
+        packet: null,
+        ack: null,
         waitTimer: 0,
         retransmitCount: 0,
         received: Array(TOTAL_PKTS).fill(null),
-        explosions: []      // { xRatio, label, alpha }
+        explosions: []
     };
 
     function resetTcp() {
@@ -679,18 +725,16 @@
         tcp.elapsed += step;
         tcpTimerEl.textContent = tcp.elapsed.toFixed(1) + 's';
 
-        // 爆発エフェクト更新
         for (let i = tcp.explosions.length - 1; i >= 0; i--) {
             tcp.explosions[i].alpha -= step * 0.85;
             if (tcp.explosions[i].alpha <= 0) tcp.explosions.splice(i, 1);
         }
 
-        const travelSpeed = 0.95; // 片道約1.05秒
+        const travelSpeed = 0.95;
 
         if (tcp.phase === 'SENDING_DATA' && tcp.packet) {
             tcp.packet.pos += travelSpeed * step;
 
-            // パケット損失判定
             if (tcp.packet.willDrop && !tcp.packet.dropped && tcp.packet.pos >= tcp.packet.dropPos) {
                 tcp.packet.dropped = true;
                 tcp.explosions.push({
@@ -700,12 +744,11 @@
                 });
                 tcp.packet = null;
                 tcp.phase = 'WAIT_TIMEOUT';
-                tcp.waitTimer = 1.05; // タイムアウト待機時間
+                tcp.waitTimer = 1.05;
                 tcpNoteEl.textContent = `【パケット損失発生】#${tcp.currentSeq + 1} が途中で消失！送信側はACKが返らないためタイムアウト待機中…`;
                 return;
             }
 
-            // 受信側へ到着
             if (tcp.packet && tcp.packet.pos >= 1) {
                 const seq = tcp.packet.seq;
                 tcp.received[seq] = tcp.packet.char;
@@ -717,7 +760,6 @@
                 document.getElementById('tcpStatsText').textContent = `到着: ${arrivedCount} / ${TOTAL_PKTS} ｜ 再送回数: ${tcp.retransmitCount}回`;
                 document.getElementById('tcpResultText').textContent = tcp.received.map(v => v || '_').join(' ');
 
-                // 確認応答（ACK）を受信側から送信側へ返送
                 tcp.packet = null;
                 tcp.phase = 'SENDING_ACK';
                 tcp.ack = { seq: seq, pos: 1.0 };
@@ -739,7 +781,7 @@
                 if (tcp.currentSeq >= TOTAL_PKTS) {
                     tcp.phase = 'DONE';
                     tcp.running = false;
-                    tcpNoteEl.textContent = `【TCP通信完了】所要時間 ${tcp.elapsed.toFixed(1)}秒（再送 ${tcp.retransmitCount}回）で全8文字を100%正確に復元しました！`;
+                    tcpNoteEl.textContent = `【TCP通信完了】所要時間 ${tcp.elapsed.toFixed(1)}秒（再送 ${tcp.retransmitCount}回）で「${currentMessage}」を100%正確に復元しました！`;
                     updatePauseButton();
                 } else {
                     launchTcpPacket(tcp.currentSeq, false);
@@ -761,8 +803,8 @@
         elapsed: 0,
         nextEmitSeq: 0,
         emitTimer: 0,
-        packets: [],        // { seq, char, pos: 0..1, willDrop, dropped, dropPos }
-        received: Array(TOTAL_PKTS).fill(null), // null | char | 'LOST'
+        packets: [],
+        received: Array(TOTAL_PKTS).fill(null),
         explosions: []
     };
 
@@ -790,7 +832,7 @@
     function startUdp() {
         resetUdp();
         udp.running = true;
-        udp.emitTimer = 0.55; // 開始直後に1個目を発射
+        udp.emitTimer = 0.55;
     }
 
     function updateUdp(dt) {
@@ -804,7 +846,6 @@
             if (udp.explosions[i].alpha <= 0) udp.explosions.splice(i, 1);
         }
 
-        // ACKを待たず、生徒が目視で追いやすい一定間隔（0.55秒ごと）で順番に送り出す
         const emitInterval = 0.55;
         if (udp.nextEmitSeq < TOTAL_PKTS) {
             udp.emitTimer += step;
@@ -824,8 +865,7 @@
             }
         }
 
-        // 飛行中パケットの更新
-        const travelSpeed = 0.95; // TCPと同じ物理回線速度
+        const travelSpeed = 0.95;
         for (let i = udp.packets.length - 1; i >= 0; i--) {
             const p = udp.packets[i];
             p.pos += travelSpeed * step;
@@ -857,13 +897,12 @@
             }
         }
 
-        // 全パケット処理完了判定
         if (udp.nextEmitSeq >= TOTAL_PKTS && udp.packets.length === 0) {
             udp.running = false;
             const lostCount = udp.received.filter(v => v === 'LOST').length;
             udpNoteEl.textContent = lostCount > 0
                 ? `【UDP送信終了】わずか ${udp.elapsed.toFixed(1)}秒 で完了！（ただし ${lostCount}個 のパケットが欠損したまま終了）`
-                : `【UDP送信終了】わずか ${udp.elapsed.toFixed(1)}秒 で全パケットが高速到着しました！`;
+                : `【UDP送信終了】わずか ${udp.elapsed.toFixed(1)}秒 で「${currentMessage}」が高速到着しました！`;
             updatePauseButton();
         }
     }
@@ -923,7 +962,6 @@
         const ackY = h * 0.68;
         const nodeY = h * 0.52;
 
-        // 上段：データ送信レーン（左→右）
         tCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
         tCtx.lineWidth = 4;
         tCtx.beginPath();
@@ -936,7 +974,6 @@
         tCtx.textAlign = 'center';
         tCtx.fillText('データ送信レーン（順番に1個ずつ送信 →）', w * 0.5, dataY - 18);
 
-        // 下段：確認応答ACKレーン（右→左）
         tCtx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
         tCtx.lineWidth = 3;
         tCtx.setLineDash([6, 5]);
@@ -950,11 +987,9 @@
         tCtx.font = 'bold 11px sans-serif';
         tCtx.fillText('← 確認応答（ACK）返送レーン', w * 0.5, ackY + 20);
 
-        // 送受信端末
         drawNodeBox(tCtx, leftX, nodeY, '送信側PC', 'Sender', '#38bdf8');
         drawNodeBox(tCtx, rightX, nodeY, '受信側PC', 'Receiver', '#38bdf8');
 
-        // 飛行中のデータパケット
         const spanStart = leftX + 48;
         const spanEnd = rightX - 48;
         if (tcp.packet) {
@@ -976,7 +1011,6 @@
             tCtx.restore();
         }
 
-        // タイムアウト待機表示
         if (tcp.phase === 'WAIT_TIMEOUT') {
             tCtx.save();
             tCtx.fillStyle = '#fef08a';
@@ -986,7 +1020,6 @@
             tCtx.restore();
         }
 
-        // 飛行中のACKパケット
         if (tcp.ack) {
             const ax = spanStart + (spanEnd - spanStart) * tcp.ack.pos;
             tCtx.save();
@@ -1006,7 +1039,6 @@
             tCtx.restore();
         }
 
-        // パケット損失エフェクト
         tcp.explosions.forEach(ex => {
             const exX = spanStart + (spanEnd - spanStart) * ex.xRatio;
             tCtx.save();
@@ -1028,7 +1060,6 @@
         const laneY = h * 0.45;
         const nodeY = h * 0.52;
 
-        // 一方通行データレーン（左→右）
         uCtx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
         uCtx.lineWidth = 5;
         uCtx.beginPath();
@@ -1045,11 +1076,9 @@
         uCtx.font = 'bold 11px sans-serif';
         uCtx.fillText('※確認応答（ACK）レーン自体が存在しない', w * 0.5, h * 0.72);
 
-        // 送受信端末
         drawNodeBox(uCtx, leftX, nodeY, '送信側PC', 'Sender', '#f59e0b');
         drawNodeBox(uCtx, rightX, nodeY, '受信側PC', 'Receiver', '#f59e0b');
 
-        // 複数の飛行中パケットを描画
         const spanStart = leftX + 48;
         const spanEnd = rightX - 48;
         udp.packets.forEach(p => {
@@ -1071,7 +1100,6 @@
             uCtx.restore();
         });
 
-        // 欠損エフェクト
         udp.explosions.forEach(ex => {
             const exX = spanStart + (spanEnd - spanStart) * ex.xRatio;
             uCtx.save();
@@ -1089,6 +1117,7 @@
     // =========================================================
     document.getElementById('btnStart').addEventListener('click', () => {
         isPaused = false;
+        pickRandomMessage();
         startTcp();
         startUdp();
         updatePauseButton();
@@ -1101,7 +1130,6 @@
         updatePauseButton();
     });
 
-    // 授業で先生が任意のタイミングで「今飛んでいるパケットを落とす」デモ用ボタン
     document.getElementById('btnForceDrop').addEventListener('click', () => {
         if (tcp.phase === 'SENDING_DATA' && tcp.packet && !tcp.packet.dropped) {
             tcp.packet.willDrop = true;
