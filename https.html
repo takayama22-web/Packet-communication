@@ -452,9 +452,9 @@
                 bannerType: 'alert'
             },
             {
-                title: '⑤ 秘密鍵で復号（完了）',
-                fullTitle: 'ステップ 5：【秘密鍵でのみ復号可能】受信側が「秘密鍵」でロック解除して復元！',
-                desc: '暗号文が受信側に届くと、手元に保管していた「秘密鍵」を差し込んでカチッと解錠！秘密鍵でのみ復号可能であるため、第三者に盗み見られることなく元のデータを取り出せました。',
+                title: '⑤ 秘密鍵でのみ復号可能！',
+                fullTitle: 'ステップ 5：【秘密鍵でのみ復号可能！】受信側が秘密鍵で解錠して復元',
+                desc: '暗号文が受信側に届くと、手元に保管していた「秘密鍵」でカチッと解錠！秘密鍵でのみ復号可能であるため、第三者に盗み見られることなく元のデータを取り出せました。',
                 bannerType: 'success'
             }
         ],
@@ -484,9 +484,9 @@
                 bannerType: 'alert'
             },
             {
-                title: '⑤ 秘密鍵で共通鍵を復号',
-                fullTitle: 'ステップ 5：【秘密鍵でのみ復号可能】サーバーが「秘密鍵」で共通鍵を取り出す！',
-                desc: 'サーバーが自分だけの秘密鍵を差し込んで箱を開け、「共通鍵（緑のカギ）」を安全に受け取りました。これで送信側と受信側だけが同じ共通鍵を共有した状態になります！',
+                title: '⑤ 秘密鍵でのみ共通鍵を復号！',
+                fullTitle: 'ステップ 5：【秘密鍵でのみ復号可能！】サーバーが秘密鍵で共通鍵を取り出す',
+                desc: 'サーバーが自分だけの秘密鍵で箱を開け、「共通鍵（緑のカギ）」を安全に受け取りました。これで送信側と受信側だけが同じ共通鍵を共有した状態になります！',
                 bannerType: 'success'
             },
             {
@@ -500,7 +500,7 @@
 
     let currentMode = 'publicKey';
     let stepIndex = 0;
-    let stepProgress = 0; // 0.0 .. 1.0
+    let stepProgress = 0;
     let autoPlay = false;
     let secretMessage = document.getElementById('secretMsgSelect').value;
 
@@ -604,7 +604,7 @@
     });
 
     // =========================================================
-    // 3. Canvas 描画アイコン・パーツヘルパー
+    // 3. Canvas 描画アイコン・パーツヘルパー（1つ目のデザインそのまま）
     // =========================================================
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
@@ -617,64 +617,54 @@
         return { w: rect.width, h: rect.height };
     }
 
-    // 南京錠（公開鍵）アイコン描画
+    // 南京錠（公開鍵）バッジアイコン
     function drawPadlock(x, y, locked, label) {
         ctx.save();
-        const color = locked ? '#f43f5e' : '#38bdf8';
+        const color = locked ? '#fb7185' : '#38bdf8';
+        const bg = locked ? '#4c0519' : '#0c4a6e';
+
+        ctx.fillStyle = bg;
         ctx.strokeStyle = color;
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        if (locked) {
-            ctx.arc(x, y - 10, 9, Math.PI, 0, false);
-            ctx.lineTo(x + 9, y - 2);
-        } else {
-            ctx.arc(x - 4, y - 14, 9, Math.PI, 0, false);
-        }
+        ctx.arc(x, y, 18, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.roundRect(x - 13, y - 4, 26, 20, 4);
-        ctx.fill();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(x, y + 5, 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.font = '16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(locked ? '🔒' : '🔓', x, y + 1);
 
         if (label) {
             ctx.fillStyle = locked ? '#fda4af' : '#7dd3fc';
             ctx.font = 'bold 11px sans-serif';
-            ctx.textAlign = 'center';
             ctx.fillText(label, x, y + 29);
         }
         ctx.restore();
     }
 
-    // カギ（秘密鍵 or 共通鍵）アイコン描画
+    // カギ（秘密鍵 or 共通鍵）バッジアイコン
     function drawKey(x, y, color, label) {
         ctx.save();
+        const isSecret = color === '#fbbf24';
+        ctx.fillStyle = isSecret ? '#451a03' : '#064e3b';
         ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 3;
-
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(x - 10, y, 7, 0, Math.PI * 2);
+        ctx.arc(x, y, 18, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
 
-        ctx.beginPath();
-        ctx.moveTo(x - 3, y);
-        ctx.lineTo(x + 14, y);
-        ctx.moveTo(x + 8, y);
-        ctx.lineTo(x + 8, y + 6);
-        ctx.moveTo(x + 13, y);
-        ctx.lineTo(x + 13, y + 6);
-        ctx.stroke();
+        ctx.font = '16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isSecret ? '🗝️' : '🔑', x, y + 1);
 
         if (label) {
+            ctx.fillStyle = color;
             ctx.font = 'bold 11px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(label, x, y + 20);
+            ctx.fillText(label, x, y + 29);
         }
         ctx.restore();
     }
@@ -812,7 +802,7 @@
         const cipherStr = scrambleText(secretMessage);
 
         // 受信側の「秘密鍵」は常に受信側の手元に保管
-        drawKey(receiverX + 34, mainY + 25, '#fbbf24', '秘密鍵(非公開)');
+        drawKey(receiverX + 34, mainY + 22, '#fbbf24', '秘密鍵(非公開)');
 
         // =====================================================
         // モード1：基本・公開鍵暗号方式（5段階）
@@ -839,7 +829,7 @@
                     ctx.fillStyle = '#cbd5e1';
                     ctx.font = 'bold 11px sans-serif';
                     ctx.textAlign = 'left';
-                    ctx.fillText('公開鍵をコピー入手（施錠専用）', hackerX - 42, hackerY + 16);
+                    ctx.fillText('公開鍵をコピー入手（施錠専用）', hackerX - 40, hackerY + 16);
                 } else {
                     ctx.fillStyle = '#94a3b8';
                     ctx.font = '11px sans-serif';
@@ -861,11 +851,11 @@
                 ctx.fillStyle = '#cbd5e1';
                 ctx.font = 'bold 11px sans-serif';
                 ctx.textAlign = 'left';
-                ctx.fillText('公開鍵のみ所持（秘密鍵なし）', hackerX - 42, hackerY + 16);
+                ctx.fillText('公開鍵のみ所持（秘密鍵なし）', hackerX - 40, hackerY + 16);
             } else if (stepIndex === 3) {
                 const curX = senderX + (receiverX - senderX) * p;
                 drawDataPacket(curX, mainY - 12, cipherStr, true, '🔒 暗号文を送信中');
-                drawPadlock(curX, mainY - 46, true, '');
+                drawPadlock(curX, mainY - 52, true, '');
 
                 drawPadlock(hackerX - 75, hackerY + 14, true, '');
                 ctx.fillStyle = '#fb7185';
@@ -873,31 +863,24 @@
                 ctx.textAlign = 'left';
                 ctx.fillText(
                     p > 0.45 ? '❌ 公開鍵では開かない！解読不能' : '暗号文を傍受中…',
-                    hackerX - 52,
+                    hackerX - 50,
                     hackerY + 16
                 );
             } else if (stepIndex === 4) {
-                // Step 5: 秘密鍵でのみ復号可能（スロー再生でじっくり進行）
-                // p = 0.0〜0.65 にかけてゆっくり鍵を差し込み、0.65で解錠完了
-                const insertProg = Math.min(1, p / 0.65);
-                const unlocked = p >= 0.65;
-                const keyShift = Math.sin(insertProg * Math.PI) * 32;
+                // Step 5: 秘密鍵でのみ復号可能（このステップだけゆっくり再生）
+                const unlocked = stepProgress >= 0.60;
+                const keyShift = unlocked ? 0 : Math.sin(Math.min(1, stepProgress / 0.60) * Math.PI) * 28;
 
-                drawKey(receiverX + 34 - keyShift, mainY + 25, '#fbbf24', '秘密鍵で解錠中…');
-                drawPadlock(
-                    receiverX - 24,
-                    mainY + 22,
-                    !unlocked,
-                    unlocked ? '解錠完了!' : '秘密鍵を照合中…'
-                );
+                drawKey(receiverX + 34 - keyShift, mainY + 22, '#fbbf24', '秘密鍵で解錠!');
+                drawPadlock(receiverX - 28, mainY + 22, !unlocked, unlocked ? '解錠完了!' : '秘密鍵で解錠中…');
 
-                // 画面上部に大きくゆっくり変化するステータスバッジ
+                // 上部に大きく見やすい結論バッジを表示
                 ctx.save();
                 ctx.fillStyle = unlocked ? '#065f46' : '#1e3a8a';
                 ctx.strokeStyle = unlocked ? '#34d399' : '#60a5fa';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.roundRect(w * 0.5 - 180, 16, 360, 38, 999);
+                ctx.roundRect(w * 0.5 - 175, 16, 350, 38, 999);
                 ctx.fill();
                 ctx.stroke();
                 ctx.fillStyle = '#ffffff';
@@ -906,7 +889,7 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText(
                     unlocked
-                        ? '🗝️ 秘密鍵でのみ復号可能！データ復元成功'
+                        ? '🗝️ 秘密鍵でのみ復号可能！元のデータに復元'
                         : '🗝️ 受信側の「秘密鍵」でゆっくりロック解除中…',
                     w * 0.5,
                     35
@@ -925,7 +908,7 @@
                 ctx.fillStyle = '#fb7185';
                 ctx.font = 'bold 11px sans-serif';
                 ctx.textAlign = 'left';
-                ctx.fillText('❌ 秘密鍵がないため解読失敗', hackerX - 52, hackerY + 16);
+                ctx.fillText('❌ 秘密鍵がないため解読失敗', hackerX - 50, hackerY + 16);
             }
         }
 
@@ -951,22 +934,22 @@
                     ctx.fillStyle = '#cbd5e1';
                     ctx.font = 'bold 11px sans-serif';
                     ctx.textAlign = 'left';
-                    ctx.fillText('公開鍵をコピー入手', hackerX - 42, hackerY + 16);
+                    ctx.fillText('公開鍵をコピー入手', hackerX - 40, hackerY + 16);
                 }
             } else if (stepIndex === 2) {
                 const isLocked = p > 0.45;
-                drawKey(senderX - 28, mainY + 25, '#34d399', '共通鍵(新規)');
-                drawPadlock(senderX + 26, mainY + 22, isLocked, isLocked ? '共通鍵を施錠!' : '公開鍵で施錠中');
+                drawKey(senderX - 28, mainY + 22, '#34d399', '共通鍵(新規)');
+                drawPadlock(senderX + 28, mainY + 22, isLocked, isLocked ? '共通鍵を施錠!' : '公開鍵で施錠中');
 
                 drawPadlock(hackerX - 65, hackerY + 14, false, '');
                 ctx.fillStyle = '#cbd5e1';
                 ctx.font = 'bold 11px sans-serif';
                 ctx.textAlign = 'left';
-                ctx.fillText('公開鍵のみ所持（秘密鍵なし）', hackerX - 42, hackerY + 16);
+                ctx.fillText('公開鍵のみ所持（秘密鍵なし）', hackerX - 40, hackerY + 16);
             } else if (stepIndex === 3) {
                 const curX = senderX + (receiverX - senderX) * p;
                 drawDataPacket(curX, mainY - 12, '🔑 [共通鍵データ]', true, '🔒 公開鍵で保護して送信中');
-                drawPadlock(curX, mainY - 46, true, '');
+                drawPadlock(curX, mainY - 52, true, '');
 
                 drawPadlock(hackerX - 75, hackerY + 14, true, '');
                 ctx.fillStyle = '#fb7185';
@@ -974,22 +957,21 @@
                 ctx.textAlign = 'left';
                 ctx.fillText(
                     p > 0.45 ? '❌ 共通鍵を取り出せない！' : '共通鍵の受け渡しを監視中…',
-                    hackerX - 52,
+                    hackerX - 50,
                     hackerY + 16
                 );
             } else if (stepIndex === 4) {
-                // Step 5: サーバーが秘密鍵で共通鍵を復号（こちらもスロー再生）
-                const insertProg = Math.min(1, p / 0.65);
-                const unlocked = p >= 0.65;
-                const keyShift = Math.sin(insertProg * Math.PI) * 32;
+                // Step 5: サーバーが秘密鍵で共通鍵を復号（こちらもゆっくり再生）
+                const unlocked = stepProgress >= 0.60;
+                const keyShift = unlocked ? 0 : Math.sin(Math.min(1, stepProgress / 0.60) * Math.PI) * 28;
 
-                drawKey(senderX, mainY + 25, '#34d399', '共通鍵');
-                drawKey(receiverX + 34 - keyShift, mainY + 25, '#fbbf24', '秘密鍵');
+                drawKey(senderX, mainY + 22, '#34d399', '共通鍵');
+                drawKey(receiverX + 34 - keyShift, mainY + 22, '#fbbf24', '秘密鍵');
 
                 if (unlocked) {
-                    drawKey(receiverX - 24, mainY + 25, '#34d399', '共通鍵(共有済)');
+                    drawKey(receiverX - 28, mainY + 22, '#34d399', '共通鍵(共有済)');
                 } else {
-                    drawPadlock(receiverX - 24, mainY + 22, true, '秘密鍵で解錠中…');
+                    drawPadlock(receiverX - 28, mainY + 22, true, '秘密鍵で解錠中…');
                 }
 
                 ctx.save();
@@ -1017,10 +999,10 @@
                 ctx.fillStyle = '#fb7185';
                 ctx.font = 'bold 11px sans-serif';
                 ctx.textAlign = 'left';
-                ctx.fillText('❌ 秘密鍵がないため共通鍵を入手失敗', hackerX - 52, hackerY + 16);
+                ctx.fillText('❌ 秘密鍵がないため共通鍵を入手失敗', hackerX - 50, hackerY + 16);
             } else if (stepIndex === 5) {
-                drawKey(senderX, mainY + 25, '#34d399', '共通鍵');
-                drawKey(receiverX - 24, mainY + 25, '#34d399', '共通鍵');
+                drawKey(senderX, mainY + 22, '#34d399', '共通鍵');
+                drawKey(receiverX - 28, mainY + 22, '#34d399', '共通鍵');
 
                 const curX = senderX + (receiverX - senderX) * p;
                 const arrived = p > 0.85;
@@ -1048,9 +1030,9 @@
         const dt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
 
-        // 秘密鍵で復号するステップ（stepIndex === 4）だけ約3.5秒かけてじっくり動く
+        // 秘密鍵で復号するステップ（stepIndex === 4）だけゆっくり再生
         const isDecryptStep = (stepIndex === 4);
-        const speed = isDecryptStep ? 0.28 : 0.65;
+        const speed = isDecryptStep ? 0.25 : 0.65;
 
         if (stepProgress < 1) {
             stepProgress = Math.min(1, stepProgress + dt * speed);
