@@ -31,7 +31,6 @@
             padding-bottom: 2rem;
         }
 
-        /* ヘッダー */
         header {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             color: #ffffff;
@@ -70,7 +69,6 @@
             color: #cbd5e1;
         }
 
-        /* モード切替タブ */
         .mode-tabs {
             display: flex;
             gap: 0.45rem;
@@ -97,7 +95,6 @@
             box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
         }
 
-        /* 操作バー */
         .control-bar {
             max-width: 1360px;
             margin: 1rem auto 0;
@@ -184,7 +181,6 @@
             color: #0f172a;
         }
 
-        /* ステップ進行インジケーター */
         .stepper-wrap {
             max-width: 1360px;
             margin: 1rem auto 0;
@@ -233,7 +229,6 @@
             margin-top: 0.1rem;
         }
 
-        /* メインアニメーションステージ */
         .stage-wrap {
             max-width: 1360px;
             margin: 1rem auto 0;
@@ -261,7 +256,6 @@
             height: 100%;
         }
 
-        /* 解説バナー */
         .explain-banner {
             padding: 1rem 1.25rem;
             background: #f8fafc;
@@ -294,7 +288,6 @@
             color: #334155;
         }
 
-        /* 3者の手持ちアイテム一覧カード */
         .inventory-grid {
             max-width: 1360px;
             margin: 1rem auto 0;
@@ -368,7 +361,6 @@
     </div>
 </header>
 
-<!-- 操作バー -->
 <section class="control-bar">
     <div class="control-card">
         <div class="btn-group">
@@ -384,19 +376,17 @@
     </div>
 </section>
 
-<!-- ステップ一覧バー -->
 <section class="stepper-wrap">
     <div id="stepperGrid" class="stepper-grid"></div>
 </section>
 
-<!-- アニメーションステージ -->
 <main class="stage-wrap">
     <div class="stage-card">
         <div class="canvas-box">
             <canvas id="cryptoCanvas"></canvas>
         </div>
         <div class="explain-banner">
-            <span id="explainBadge" class="explain-badge">STEP 0</span>
+            <span id="explainBadge" class="explain-badge">READY</span>
             <div class="explain-text">
                 <h3 id="explainTitle">準備完了：「1ステップずつ進む」または「自動再生」を押してください</h3>
                 <p id="explainBody">受信側（Webサーバー）が鍵ペアを作り、公開鍵をインターネット上に配布するところから始まります。</p>
@@ -405,7 +395,6 @@
     </div>
 </main>
 
-<!-- 3者の手持ちアイテム一覧 -->
 <section class="inventory-grid">
     <div class="inv-card">
         <h4 style="color:#0284c7;">💻 送信側（ブラウザ・生徒）の所持品</h4>
@@ -422,18 +411,16 @@
 </section>
 
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
     const canvas = document.getElementById('cryptoCanvas');
     const ctx = canvas.getContext('2d');
 
-    let mode = 'public'; // 'public' | 'hybrid'
-    let currentStep = 0; // 0 = 初期状態, 1..maxSteps
-    let animProg = 1.0;  // 0.0 -> 1.0 (現在ステップのアニメーション進行率)
+    let mode = 'public';
+    let currentStep = 0;
+    let animProg = 1.0;
     let autoPlay = false;
     let autoHoldTimer = 0;
 
-    // ステップごとのアニメーション所要時間（秒）
-    // ステップ5（復号）は生徒がじっくり観察できるよう長めに設定
     function getStepDuration(stepNum) {
         if (mode === 'public' && stepNum === 5) return 3.6;
         if (mode === 'hybrid' && stepNum === 5) return 2.8;
@@ -446,9 +433,16 @@
         return val || 'PASS=9824';
     }
 
-    // =========================================================
-    // 1. モード別ステップ定義
-    // =========================================================
+    function toPseudoCipher(str) {
+        let hash = '';
+        const chars = 'ABCDEF0123456789';
+        for (let i = 0; i < Math.min(8, str.length + 2); i++) {
+            const code = str.charCodeAt(i % str.length) * (i + 7);
+            hash += chars[code % chars.length];
+        }
+        return hash + '...';
+    }
+
     const STEPS_PUBLIC = [
         {
             num: 1,
@@ -525,9 +519,6 @@
         return mode === 'public' ? STEPS_PUBLIC : STEPS_HYBRID;
     }
 
-    // =========================================================
-    // 2. UI（ステップバー・解説・所持品）の更新
-    // =========================================================
     function buildStepper() {
         const grid = document.getElementById('stepperGrid');
         grid.innerHTML = '';
@@ -538,10 +529,7 @@
             if (s.num === currentStep) div.classList.add('active');
             else if (s.num < currentStep) div.classList.add('done');
 
-            div.innerHTML = `
-                <div class="step-num">STEP ${s.num}</div>
-                <div class="step-title">${s.title}</div>
-            `;
+            div.innerHTML = `<div class="step-num">STEP ${s.num}</div><div class="step-title">${s.title}</div>`;
             div.addEventListener('click', () => {
                 autoPlay = false;
                 updateAutoButton();
@@ -568,7 +556,7 @@
                 hHtml += `<span class="item-chip chip-pub">🔓 公開鍵（盗聴コピー）</span>`;
             }
             if (currentStep >= 3) {
-                sHtml += `<span class="item-chip chip-locked">🔒 暗号文 [${btoa(unescape(encodeURIComponent(msg))).slice(0, 8)}...]</span>`;
+                sHtml += `<span class="item-chip chip-locked">🔒 暗号文 [${toPseudoCipher(msg)}]</span>`;
             }
             if (currentStep >= 4) {
                 hHtml += `<span class="item-chip chip-locked">🔒 暗号文（傍受）</span>`;
@@ -584,7 +572,6 @@
                 rHtml += `<span class="item-chip chip-priv">🔄 秘密鍵で鍵穴を解錠中...</span>`;
             }
         } else {
-            // Hybrid mode
             sHtml += `<span class="item-chip chip-plain">📄 元データ: ${msg}</span>`;
             if (currentStep >= 2) {
                 sHtml += `<span class="item-chip chip-pub">🔓 公開鍵</span>`;
@@ -613,7 +600,7 @@
         }
 
         if (!hHtml) hHtml = `<span style="font-size:0.78rem; color:#94a3b8;">（まだ何も傍受していません）</span>`;
-        if (!rHtml) rHtml = `<span style="font-size:0.78rem; color:#94a3b8;">（まだ鍵を生成していません）</span>`;
+        if (!rHtml) rHtml = `<span style="font-size:0.78rem; color:#94a3b8;">（STEP 1で鍵ペアを生成します）</span>`;
 
         invSender.innerHTML = sHtml;
         invHacker.innerHTML = hHtml;
@@ -656,18 +643,26 @@
         btn.classList.toggle('playing', autoPlay);
     }
 
-    // =========================================================
-    // 3. Canvas描画ヘルパー（鍵・南京錠・箱・通信経路）
-    // =========================================================
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
+        const w = rect.width || 900;
+        const h = rect.height || 410;
         const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
-            canvas.width = Math.round(rect.width * dpr);
-            canvas.height = Math.round(rect.height * dpr);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return { w: rect.width, h: rect.height };
+        return { w, h };
+    }
+
+    function drawRoundBox(x, y, w, h, r) {
+        ctx.beginPath();
+        if (ctx.roundRect) {
+            ctx.roundRect(x, y, w, h, r);
+        } else {
+            ctx.rect(x, y, w, h);
+        }
     }
 
     function drawActor(x, y, title, sub, borderColor) {
@@ -675,8 +670,7 @@
         ctx.fillStyle = '#1e293b';
         ctx.strokeStyle = borderColor;
         ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(x - 62, y - 48, 124, 96, 14);
+        drawRoundBox(x - 66, y - 46, 132, 92, 14);
         ctx.fill();
         ctx.stroke();
 
@@ -692,38 +686,31 @@
         ctx.restore();
     }
 
-    function drawBadgeItem(x, y, text, bg, border, textColor = '#ffffff') {
+    function drawBadgeItem(x, y, text, bg, border, textColor) {
         ctx.save();
         ctx.font = 'bold 12px sans-serif';
-        const w = Math.max(96, ctx.measureText(text).width + 24);
+        const w = Math.max(100, ctx.measureText(text).width + 24);
         const h = 32;
         ctx.fillStyle = bg;
         ctx.strokeStyle = border;
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(x - w / 2, y - h / 2, w, h, 8);
+        drawRoundBox(x - w / 2, y - h / 2, w, h, 8);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = textColor;
+        ctx.fillStyle = textColor || '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(text, x, y);
         ctx.restore();
     }
 
-    // ステップ5専用の「秘密鍵が箱の鍵穴に近づき、回転して解錠する」拡大ビジュアル描画
-    function drawUnlockAnimation(rx, nodeY, msg, prog, itemLabel) {
+    function drawUnlockAnimation(rx, nodeY, prog, itemLabel) {
         const boxX = rx;
         const boxY = nodeY - 105;
-
-        // 0.0〜0.35: 秘密鍵が右側から箱の鍵穴へ移動
-        // 0.35〜0.72: 鍵穴に差し込まれて回転（解錠中パルス）
-        // 0.72〜1.00: パカッと開いて中身（平文データまたは共通鍵）が出現
         const isUnlocked = prog >= 0.72;
 
         ctx.save();
-        // 背景の強調オーラ
         const pulse = 0.5 + 0.5 * Math.sin(prog * Math.PI * 8);
         ctx.fillStyle = isUnlocked
             ? 'rgba(16, 185, 129, 0.16)'
@@ -733,12 +720,10 @@
         ctx.fill();
 
         if (!isUnlocked) {
-            // 施錠された箱
-            drawBadgeItem(boxX - 18, boxY, `🔒 暗号箱`, '#334155', '#94a3b8', '#ffffff');
+            drawBadgeItem(boxX - 20, boxY, '🔒 暗号箱', '#334155', '#94a3b8', '#ffffff');
 
-            // 秘密鍵のスライド＆回転アニメーション
             const moveT = Math.min(1, prog / 0.35);
-            const keyX = (rx + 95) - moveT * 52;
+            const keyX = (rx + 92) - moveT * 48;
             const rotT = prog > 0.35 ? Math.min(1, (prog - 0.35) / 0.37) : 0;
             const angle = Math.sin(rotT * Math.PI * 2) * 0.35;
 
@@ -748,7 +733,6 @@
             drawBadgeItem(0, 0, '🗝️ 秘密鍵', '#d97706', '#fef08a', '#ffffff');
             ctx.restore();
 
-            // 進行バーとステータス文字
             const barW = 130;
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(boxX - barW / 2, boxY + 26, barW, 6);
@@ -760,7 +744,6 @@
             ctx.textAlign = 'center';
             ctx.fillText('🔄 秘密鍵で鍵穴を照合・復号中...', boxX, boxY - 32);
         } else {
-            // 解錠完了！
             const popScale = Math.min(1.08, 0.85 + ((prog - 0.72) / 0.28) * 0.23);
             ctx.save();
             ctx.translate(boxX, boxY);
@@ -780,22 +763,20 @@
         const { w, h } = resizeCanvas();
         ctx.clearRect(0, 0, w, h);
 
-        const sx = w * 0.16; // 送信側 X
-        const hx = w * 0.50; // 盗聴者 X
-        const rx = w * 0.84; // 受信側 X
+        const sx = w * 0.16;
+        const hx = w * 0.50;
+        const rx = w * 0.84;
         const nodeY = h * 0.56;
         const hackerY = h * 0.83;
         const msg = getSecretMsg();
 
-        // 通信ケーブル（送信側 <-> 受信側）
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(sx + 62, nodeY);
-        ctx.lineTo(rx - 62, nodeY);
+        ctx.moveTo(sx + 66, nodeY);
+        ctx.lineTo(rx - 66, nodeY);
         ctx.stroke();
 
-        // 盗聴者の傍受ライン（中央から下へ）
         ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
         ctx.lineWidth = 2.5;
         ctx.setLineDash([6, 6]);
@@ -805,17 +786,14 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // 3者のボックス描画
         drawActor(sx, nodeY, '送信側（ブラウザ）', 'Sender', '#38bdf8');
         drawActor(rx, nodeY, '受信側（サーバー）', 'Receiver', '#34d399');
 
-        // 盗聴者ボックス（コンパクト）
         ctx.save();
         ctx.fillStyle = '#2d0a14';
         ctx.strokeStyle = '#fb7185';
         ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(hx - 78, hackerY - 32, 156, 64, 12);
+        drawRoundBox(hx - 82, hackerY - 32, 164, 64, 12);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#fda4af';
@@ -827,95 +805,86 @@
         ctx.fillText('通信路のデータをすべて傍受', hx, hackerY + 12);
         ctx.restore();
 
-        // 常時表示：受信側の秘密鍵（門外不出）
+        // STEP 0 の初期状態でもこれから使う鍵と元データを表示しておく
+        if (currentStep === 0) {
+            drawBadgeItem(sx, nodeY - 76, `📄 元データ: ${msg}`, '#3b0764', '#c084fc', '#f3e8ff');
+            drawBadgeItem(rx, nodeY - 76, '🔓 公開鍵（待機中）', '#0c4a6e', '#38bdf8', '#bae6fd');
+            drawBadgeItem(rx, nodeY + 74, '🗝️ 秘密鍵（待機中）', '#78350f', '#fbbf24', '#fef3c7');
+            return;
+        }
+
         if (currentStep >= 1) {
             drawBadgeItem(rx, nodeY + 74, '🗝️ 秘密鍵（門外不出）', '#78350f', '#fbbf24', '#fef3c7');
         }
 
-        // =====================================================
-        // モード1：基本の公開鍵暗号方式
-        // =====================================================
         if (mode === 'public') {
-            // 送信元の平文データ
             if (currentStep < 3) {
                 drawBadgeItem(sx, nodeY - 76, `📄 元データ: ${msg}`, '#3b0764', '#c084fc', '#f3e8ff');
             }
 
             if (currentStep === 1) {
-                // 鍵ペア生成アニメーション
                 const scale = 0.7 + 0.3 * animProg;
                 ctx.save();
                 ctx.translate(rx, nodeY - 82);
                 ctx.scale(scale, scale);
-                drawBadgeItem(0, 0, '🔓 公開鍵（配布用）', '#0369a1', '#38bdf8');
+                drawBadgeItem(0, 0, '🔓 公開鍵（配布用）', '#0369a1', '#38bdf8', '#ffffff');
                 ctx.restore();
             } else if (currentStep === 2) {
-                // 公開鍵が受信側 -> 送信側へ移動（途中で盗聴者もコピー）
                 const curX = rx - (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔓 公開鍵（南京錠）', '#0284c7', '#7dd3fc');
+                drawBadgeItem(curX, nodeY - 78, '🔓 公開鍵（南京錠）', '#0284c7', '#7dd3fc', '#ffffff');
                 if (animProg >= 0.5) {
-                    drawBadgeItem(hx + 135, hackerY, '🔓 公開鍵コピー取得', '#1e293b', '#38bdf8', '#7dd3fc');
+                    drawBadgeItem(hx + 145, hackerY, '🔓 公開鍵コピー取得', '#1e293b', '#38bdf8', '#7dd3fc');
                 }
             } else if (currentStep >= 3) {
-                drawBadgeItem(sx - 10, nodeY + 74, '🔓 公開鍵', '#0c4a6e', '#38bdf8', '#bae6fd');
+                drawBadgeItem(sx, nodeY + 74, '🔓 公開鍵', '#0c4a6e', '#38bdf8', '#bae6fd');
                 drawBadgeItem(hx + 145, hackerY - 16, '🔓 公開鍵コピー', '#1e293b', '#38bdf8', '#7dd3fc');
             }
 
             if (currentStep === 3) {
-                // 送信側で公開鍵を使って施錠アニメーション
                 const label = animProg < 0.5 ? `📄 ${msg} ＋ 🔓` : `🔒 暗号化完了 [${msg}]`;
-                drawBadgeItem(sx, nodeY - 82, label, '#1d4ed8', '#93c5fd');
+                drawBadgeItem(sx, nodeY - 82, label, '#1d4ed8', '#93c5fd', '#ffffff');
             } else if (currentStep === 4) {
-                // 暗号文が送信側 -> 受信側へ移動＆盗聴者が解読失敗
                 const curX = sx + (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔒 暗号化された箱', '#334155', '#cbd5e1');
+                drawBadgeItem(curX, nodeY - 78, '🔒 暗号化された箱', '#334155', '#cbd5e1', '#ffffff');
                 if (animProg >= 0.48) {
                     drawBadgeItem(hx + 145, hackerY + 18, '❌ 公開鍵では開かない！', '#881337', '#fb7185', '#ffe4e6');
                 }
             } else if (currentStep === 5) {
-                // 盗聴者側の失敗表示を維持
                 drawBadgeItem(hx + 145, hackerY + 18, '❌ 公開鍵では開かない！', '#881337', '#fb7185', '#ffe4e6');
-                // 受信側で秘密鍵を使ってじっくり復号するアニメーション
-                drawUnlockAnimation(rx, nodeY, msg, animProg, msg);
+                drawUnlockAnimation(rx, nodeY, animProg, msg);
             }
         }
 
-        // =====================================================
-        // モード2：HTTPSのハイブリッド暗号
-        // =====================================================
         if (mode === 'hybrid') {
             if (currentStep === 1) {
-                drawBadgeItem(rx, nodeY - 82, '🔓 公開鍵（配布用）', '#0369a1', '#38bdf8');
+                drawBadgeItem(rx, nodeY - 82, '🔓 公開鍵（配布用）', '#0369a1', '#38bdf8', '#ffffff');
             } else if (currentStep === 2) {
                 const curX = rx - (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔓 公開鍵（証明書付）', '#0284c7', '#7dd3fc');
+                drawBadgeItem(curX, nodeY - 78, '🔓 公開鍵（証明書付）', '#0284c7', '#7dd3fc', '#ffffff');
             } else if (currentStep === 3) {
-                drawBadgeItem(sx, nodeY - 82, '🔒 公開鍵で[🟢共通鍵]を施錠', '#15803d', '#86efac');
+                drawBadgeItem(sx, nodeY - 82, '🔒 公開鍵で[🟢共通鍵]を施錠', '#15803d', '#86efac', '#ffffff');
             } else if (currentStep === 4) {
                 const curX = sx + (rx - sx) * animProg;
-                drawBadgeItem(curX, nodeY - 78, '🔒 暗号化された共通鍵', '#166534', '#4ade80');
+                drawBadgeItem(curX, nodeY - 78, '🔒 暗号化された共通鍵', '#166534', '#4ade80', '#ffffff');
                 if (animProg >= 0.5) {
                     drawBadgeItem(hx + 150, hackerY, '❌ 共通鍵を取り出せない', '#881337', '#fb7185', '#ffe4e6');
                 }
             } else if (currentStep === 5) {
-                drawBadgeItem(sx, nodeY - 76, '🟢 共通鍵（共有済）', '#15803d', '#86efac');
+                drawBadgeItem(sx, nodeY - 76, '🟢 共通鍵（共有済）', '#15803d', '#86efac', '#ffffff');
                 drawBadgeItem(hx + 150, hackerY, '❌ 共通鍵を知らない', '#881337', '#fb7185', '#ffe4e6');
-                drawUnlockAnimation(rx, nodeY, msg, animProg, '🟢 共通鍵');
+                drawUnlockAnimation(rx, nodeY, animProg, '🟢 共通鍵');
             } else if (currentStep === 6) {
-                drawBadgeItem(sx, nodeY + 74, '🟢 共通鍵', '#15803d', '#86efac');
-                drawBadgeItem(rx, nodeY - 76, '🟢 共通鍵', '#15803d', '#86efac');
+                drawBadgeItem(sx, nodeY + 74, '🟢 共通鍵', '#15803d', '#86efac', '#ffffff');
+                drawBadgeItem(rx, nodeY - 76, '🟢 共通鍵', '#15803d', '#86efac', '#ffffff');
                 drawBadgeItem(hx + 150, hackerY, '❌ 共通鍵がなく解読不能', '#881337', '#fb7185', '#ffe4e6');
 
                 const curX = sx + (rx - sx) * animProg;
                 const boxLabel = animProg >= 0.85 ? `📄 復号成功: ${msg}` : `🟢 共通鍵で高速暗号化 [${msg}]`;
-                drawBadgeItem(curX, nodeY - 78, boxLabel, '#047857', '#6ee7b7');
+                drawBadgeItem(curX, nodeY - 78, boxLabel, '#047857', '#6ee7b7', '#ffffff');
             }
         }
     }
 
-    // =========================================================
-    // 4. イベントハンドラ＆アニメーションループ
-    // =========================================================
     document.getElementById('btnNextStep').addEventListener('click', () => {
         autoPlay = false;
         updateAutoButton();
@@ -968,5 +937,29 @@
             const prevProg = animProg;
             const duration = getStepDuration(currentStep);
             animProg = Math.min(1.0, animProg + dt / duration);
-            // 復号完了タイミング（0.72通過時）で所持品チップも更新
             if (prevProg < 0.72 && animProg >= 0.72) {
+                updateInventory();
+            }
+        } else if (autoPlay && currentStep > 0 && animProg >= 1.0) {
+            autoHoldTimer += dt;
+            if (autoHoldTimer >= 1.2) {
+                const list = getStepsList();
+                if (currentStep < list.length) {
+                    goToStep(currentStep + 1);
+                } else {
+                    autoPlay = false;
+                    updateAutoButton();
+                }
+            }
+        }
+
+        drawScene();
+        requestAnimationFrame(loop);
+    }
+
+    goToStep(0);
+    requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
