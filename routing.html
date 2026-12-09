@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【情報I】ルーティングと障害迂回シミュレーター</title>
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --border-color: #cbd5e1;
+            --accent-blue: #0284c7;
+            --accent-green: #059669;
+            --accent-red: #e11d48;
+            --accent-amber: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.45;
+            padding-bottom: 2rem;
+        }
+
+        /* ヘッダー */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 0.9rem 1.25rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge-tag {
+            display: inline-block;
+            background-color: #34d399;
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            margin-bottom: 0.2rem;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .header-sub {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+
+        /* 操作パネル */
+        .control-bar {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .control-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 0.85rem 1.2rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        button.btn {
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.65rem 1.15rem;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+
+        button.btn:hover { filter: brightness(1.06); }
+        button.btn:active { transform: scale(0.97); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-auto {
+            background-color: #059669;
+            color: #ffffff;
+        }
+
+        .btn-auto.active {
+            background-color: #d97706;
+        }
+
+        .btn-danger {
+            background-color: #ffe4e6;
+            color: #be123c;
+            border: 1px solid #fda4af;
+        }
+
+        .btn-reset {
+            background-color: #475569;
+            color: #ffffff;
+        }
+
+        .mode-box {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 0.45rem 0.85rem;
+            border-radius: 0.75rem;
+            font-size: 0.84rem;
+            font-weight: 700;
+        }
+
+        .mode-box select {
+            border: 1px solid #cbd5e1;
+            border-radius: 0.45rem;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #0f172a;
+            background: #ffffff;
+            cursor: pointer;
+        }
+
+        /* メインレイアウト（左：ネットワーク図、右：経路表＆ステータス） */
+        .main-grid {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: 1.65fr 1fr;
+            gap: 1.15rem;
+        }
+
+        @media (max-width: 980px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-card {
+            background: var(--bg-card);
+            border: 2px solid var(--border-color);
+            border-radius: 1.1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 0.85rem 1.1rem;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-header h2 {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+
+        .hint-pill {
+            font-size: 0.76rem;
+            font-weight: 800;
+            background: #fef3c7;
+            color: #92400e;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            border: 1px solid #fcd34d;
+            white-space: nowrap;
+        }
+
+        .canvas-box {
+            position: relative;
+            width: 100%;
+            height: 410px;
+            background-color: #0f172a;
+            cursor: pointer;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .live-banner {
+            padding: 0.65rem 1rem;
+            font-size: 0.84rem;
+            font-weight: 700;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f0f9ff;
+            color: #0369a1;
+        }
+
+        .live-banner.error {
+            background: #fff1f2;
+            color: #be123c;
+        }
+
+        .live-banner.detour {
+            background: #fffbeb;
+            color: #b45309;
+        }
+
+        /* 右側：経路表と統計 */
+        .side-body {
+            padding: 1rem 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+        }
+
+        .stat-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 0.6rem 0.75rem;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+
+        .stat-val {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 0.15rem;
+        }
+
+        .route-preview {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            padding: 0.75rem 0.9rem;
+        }
+
+        .route-preview-title {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--text-sub);
+            margin-bottom: 0.35rem;
+        }
+
+        .route-chain {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #0284c7;
+            word-break: break-all;
+        }
+
+        .route-chain.unreachable {
+            color: #e11d48;
+        }
+
+        /* ルーティングテーブル表 */
+        .table-wrap {
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+
+        .table-head-bar {
+            background: #1e293b;
+            color: #ffffff;
+            padding: 0.55rem 0.85rem;
+            font-size: 0.82rem;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        th, td {
+            padding: 0.5rem 0.65rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f1f5f9;
+            font-weight: 800;
+            color: #334155;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr.row-down {
+            background: #fff1f2;
+            color: #9f1239;
+        }
+
+        tr.row-active {
+            background: #f0f9ff;
+        }
+
+        .badge-hop {
+            display: inline-block;
+            padding: 0.12rem 0.45rem;
+            border-radius: 0.4rem;
+            font-weight: 800;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+        }
+
+        .hop-ok { background: #dcfce7; color: #15803d; }
+        .hop-detour { background: #fef3c7; color: #b45309; }
+        .hop-down { background: #ffe4e6; color: #be123c; }
+
+        /* 学習ポイント解説フッター */
+        .summary-section {
+            max-width: 1360px;
+            margin: 1.15rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .summary-col h3 {
+            font-size: 0.95rem;
+            font-weight: 800;
+            margin-bottom: 0.35rem;
+            color: #0f172a;
+        }
+
+        .summary-col p {
+            font-size: 0.84rem;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <span class="badge-tag">高校「情報I」ルーティングと耐障害性</span>
+            <h1>ルーターの経路制御（ルーティング）と障害時の自動迂回シミュレーター</h1>
+            <p class="header-sub">画面上のルーター（R1〜R5）や回線をクリックして故障させ、パケットがどうやって目的地（PC-B）へ迂回するか実験しよう。</p>
+        </div>
+    </div>
+</header>
+
+<!-- 操作バー -->
+<section class="control-bar">
+    <div class="control-card">
+        <div class="btn-group">
+            <button id="btnSendPacket" class="btn btn-primary" type="button">📦 パケットを1個送信</button>
+            <button id="btnAutoStream" class="btn btn-auto" type="button">▶ 連続送信: OFF</button>
+            <button id="btnRandomBreak" class="btn btn-danger" type="button">⚡ ランダムに1か所故障させる</button>
+            <button id="btnResetAll" class="btn btn-reset" type="button">↺ すべて正常に復旧</button>
+        </div>
+
+        <div class="mode-box">
+            <label for="routingMode">経路選択ルール:</label>
+            <select id="routingMode">
+                <option value="shortest">最短経路優先（最小ホップ数）</option>
+                <option value="multipath">複数ルート分散（ロードバランシング）</option>
+            </select>
+        </div>
+    </div>
+</section>
+
+<!-- メインエリア -->
+<main class="main-grid">
+
+    <!-- 左：メッシュネットワーク図 -->
+    <section class="panel-card">
+        <div class="panel-header">
+            <h2>🌐 メッシュ型ネットワーク（PC-A → PC-B）</h2>
+            <span class="hint-pill">👆 ルーターや線をクリックで故障／復旧</span>
+        </div>
+
+        <div class="canvas-box">
+            <canvas id="netCanvas"></canvas>
+        </div>
+
+        <div id="liveBanner" class="live-banner">
+            <span>💡</span>
+            <span id="liveBannerText">通常状態：最短ルート（PC-A → R1 → R3 → R5 → PC-B）で通信できます。ルーターや線をクリックして故障させてみましょう！</span>
+        </div>
+    </section>
+
+    <!-- 右：経路表と統計 -->
+    <section class="panel-card">
+        <div class="panel-header">
+            <h2>📋 現在の経路とルーティングテーブル</h2>
+        </div>
+
+        <div class="side-body">
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">送信済みパケット</div>
+                    <div id="statSent" class="stat-val">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">無事到着</div>
+                    <div id="statArrived" class="stat-val" style="color:#059669;">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">最短経由数(ホップ)</div>
+                    <div id="statHops" class="stat-val" style="color:#0284c7;">4 hops</div>
+                </div>
+            </div>
+
+            <div class="route-preview">
+                <div class="route-preview-title">現在のアクティブ経路（PC-A から PC-B への最適ルート）</div>
+                <div id="activeRouteText" class="route-chain">PC-A → R1 → R3 → R5 → PC-B</div>
+            </div>
+
+            <div class="table-wrap">
+                <div class="table-head-bar">
+                    <span>各ルーターの経路表（宛先: PC-B）</span>
+                    <span style="font-size:0.72rem; font-weight:600; color:#cbd5e1;">※故障時に自動再計算</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ルーター</th>
+                            <th>状態</th>
+                            <th>次の転送先 (Next Hop)</th>
+                            <th>残り距離</th>
+                        </tr>
+                    </thead>
+                    <tbody id="routingTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- 解説フッター -->
+<section class="summary-section">
+    <div class="summary-card">
+        <div class="summary-col">
+            <h3>🧭 ルーティング（経路選択）とは？</h3>
+            <p>インターネット上のルーターは、ネットワーク全体の地図を丸暗記しているわけではなく、<strong>「宛先（PC-B）に行くなら、隣のどのルーターにバトンを渡せば一番近いか（Next Hop）」</strong>という経路表（ルーティングテーブル）だけを見て次々とバケツリレーを行います。</p>
+        </div>
+        <div class="summary-col">
+            <h3>🛡️ なぜインターネットは災害や故障に強いのか？</h3>
+            <p>回線交換方式では途中の線や交換機が1つ壊れると通信が完全に途絶えますが、パケット交換方式では網目状（メッシュ状）につながったルーター同士が故障を検知して<strong>経路表を自動更新し、生き残っている別ルートへ即座に迂回</strong>できるため、通信が止まりません。</p>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    const canvas = document.getElementById('netCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // =========================================================
+    // 1. ネットワークトポロジー定義（送信元PC-A、ルーターR1〜R5、宛先PC-B）
+    // =========================================================
+    const NODES = [
+        { id: 'PCA', label: 'PC-A', sub: '送信元', type: 'pc', rx: 0.10, ry: 0.50, down: false },
+        { id: 'R1',  label: 'R1',   sub: 'ルーター', type: 'router', rx: 0.30, ry: 0.25, down: false },
+        { id: 'R2',  label: 'R2',   sub: 'ルーター', type: 'router', rx: 0.30, ry: 0.75, down: false },
+        { id: 'R3',  label: 'R3',   sub: 'ルーター', type: 'router', rx: 0.52, ry: 0.50, down: false },
+        { id: 'R4',  label: 'R4',   sub: 'ルーター', type: 'router', rx: 0.72, ry: 0.25, down: false },
+        { id: 'R5',  label: 'R5',   sub: 'ルーター', type: 'router', rx: 0.72, ry: 0.75, down: false },
+        { id: 'PCB', label: 'PC-B', sub: '宛先',   type: 'pc', rx: 0.90, ry: 0.50, down: false }
+    ];
+
+    const LINKS = [
+        { id: 'PCA-R1', a: 'PCA', b: 'R1', down: false },
+        { id: 'PCA-R2', a: 'PCA', b: 'R2', down: false },
+        { id: 'R1-R2',  a: 'R1',  b: 'R2', down: false },
+        { id: 'R1-R3',  a: 'R1',  b: 'R3', down: false },
+        { id: 'R1-R4',  a: 'R1',  b: 'R4', down: false },
+        { id: 'R2-R3',  a: 'R2',  b: 'R3', down: false },
+        { id: 'R2-R5',  a: 'R2',  b: 'R5', down: false },
+        { id: 'R3-R4',  a: 'R3',  b: 'R4', down: false },
+        { id: 'R3-R5',  a: 'R3',  b: 'R5', down: false },
+        { id: 'R4-R5',  a: 'R4',  b: 'R5', down: false },
+        { id: 'R4-PCB', a: 'R4',  b: 'PCB', down: false },
+        { id: 'R5-PCB', a: 'R5',  b: 'PCB', down: false }
+    ];
+
+    let sentCount = 0;
+    let arrivedCount = 0;
+    let autoStream = false;
+    let autoTimer = 0;
+    let packets = [];
+    let hoverTarget = null;
+    let multipathCursor = 0;
+
+    const PACKET_COLORS = ['#38bdf8', '#34d399', '#fbbf24', '#c084fc'];
+
+    function getNode(id) {
+        return NODES.find(n => n.id === id);
+    }
+
+    function isLinkActive(link) {
+        if (link.down) return false;
+        const na = getNode(link.a);
+        const nb = getNode(link.b);
+        return !na.down && !nb.down;
+    }
+
+    function getNeighbors(nodeId) {
+        const res = [];
+        LINKS.forEach(l => {
+            if (!isLinkActive(l)) return;
+            if (l.a === nodeId) res.push(l.b);
+            else if (l.b === nodeId) res.push(l.a);
+        });
+        return res;
+    }
+
+    // =========================================================
+    // 2. BFSによる最短経路・ルーティングテーブル計算
+    // =========================================================
+    function computeRoutingTables() {
+        const dist = {};
+        const nextHops = {};
+        NODES.forEach(n => {
+            dist[n.id] = Infinity;
+            nextHops[n.id] = [];
+        });
+
+        dist['PCB'] = 0;
+        const queue = ['PCB'];
+
+        while (queue.length > 0) {
+            const curr = queue.shift();
+            const neighbors = getNeighbors(curr);
+            neighbors.forEach(prev => {
+                if (dist[prev] > dist[curr] + 1) {
+                    dist[prev] = dist[curr] + 1;
+                    nextHops[prev] = [curr];
+                    queue.push(prev);
+                } else if (dist[prev] === dist[curr] + 1) {
+                    if (!nextHops[prev].includes(curr)) {
+                        nextHops[prev].push(curr);
+                    }
+                }
+            });
+        }
+
+        return { dist, nextHops };
+    }
+
+    function findAllShortestPaths(startId) {
+        const { dist, nextHops } = computeRoutingTables();
+        if (!isFinite(dist[startId])) return [];
+
+        const paths = [];
+        function dfs(curr, path) {
+            if (curr === 'PCB') {
+                paths.push([...path]);
+                return;
+            }
+            nextHops[curr].forEach(nxt => {
+                path.push(nxt);
+                dfs(nxt, path);
+                path.pop();
+            });
+        }
+        dfs(startId, [startId]);
+        return paths;
+    }
+
+    // =========================================================
+    // 3. UI（経路表・バナー・統計）の更新
+    // =========================================================
+    function refreshUI() {
+        const { dist, nextHops } = computeRoutingTables();
+        const paths = findAllShortestPaths('PCA');
+        const anyFault = NODES.some(n => n.down) || LINKS.some(l => l.down);
+
+        document.getElementById('statSent').textContent = sentCount;
+        document.getElementById('statArrived').textContent = arrivedCount;
+
+        const banner = document.getElementById('liveBanner');
+        const bannerText = document.getElementById('liveBannerText');
+        const activeRouteText = document.getElementById('activeRouteText');
+        const statHops = document.getElementById('statHops');
+
+        if (paths.length === 0) {
+            statHops.textContent = '到達不能';
+            statHops.style.color = '#e11d48';
+            activeRouteText.textContent = '❌ 経路がすべて遮断されています（Destination Unreachable）';
+            activeRouteText.className = 'route-chain unreachable';
+
+            banner.className = 'live-banner error';
+            bannerText.textContent = '【通信遮断】PC-Bへつながるすべての経路が故障しています！いずれかのルーターや線をクリックして復旧してください。';
+        } else {
+            const primaryPath = paths[0];
+            const hops = primaryPath.length - 1;
+            statHops.textContent = `${hops} hops`;
+            statHops.style.color = '#0284c7';
+
+            if (paths.length > 1 && document.getElementById('routingMode').value === 'multipath') {
+                activeRouteText.textContent = paths.map(p => p.join(' → ')).join('  ／  ');
+            } else {
+                activeRouteText.textContent = primaryPath.join(' → ');
+            }
+            activeRouteText.className = 'route-chain';
+
+            if (anyFault) {
+                banner.className = 'live-banner detour';
+                bannerText.textContent = `【障害検知・自動迂回中】故障箇所を避けて別ルート（${primaryPath.join(' → ')}）へ自動的に切り替えました！`;
+            } else {
+                banner.className = 'live-banner';
+                bannerText.textContent = '通常状態：最短ルートで通信できます。図上のルーター（R1〜R5）や線をクリックして故障させてみましょう！';
+            }
+        }
+
+        const tbody = document.getElementById('routingTableBody');
+        tbody.innerHTML = '';
+        const activeSet = new Set(paths.length > 0 ? paths[0] : []);
+
+        NODES.filter(n => n.type === 'router').forEach(r => {
+            const tr = document.createElement('tr');
+            if (r.down) {
+                tr.className = 'row-down';
+                tr.innerHTML = `
+                    <td><strong>${r.label}</strong></td>
+                    <td><span class="badge-hop hop-down">故障停止中</span></td>
+                    <td>―（転送不可）</td>
+                    <td>∞</td>
+                `;
+            } else if (!isFinite(dist[r.id])) {
+                tr.innerHTML = `
+                    <td><strong>${r.label}</strong></td>
+                    <td><span class="badge-hop hop-down">孤立（経路なし）</span></td>
+                    <td>破棄（Drop）</td>
+                    <td>∞</td>
+                `;
+            } else {
+                if (activeSet.has(r.id)) tr.className = 'row-active';
+                const hopsStr = nextHops[r.id].join(' または ');
+                const statusBadge = anyFault
+                    ? '<span class="badge-hop hop-detour">稼働（迂回対応）</span>'
+                    : '<span class="badge-hop hop-ok">正常稼働</span>';
+                tr.innerHTML = `
+                    <td><strong>${r.label}</strong></td>
+                    <td>${statusBadge}</td>
+                    <td><strong>${hopsStr}</strong></td>
+                    <td>あと ${dist[r.id]} ホップ</td>
+                `;
+            }
+            tbody.appendChild(tr);
+        });
+    }
+
+    // =========================================================
+    // 4. パケット送信とアニメーション制御
+    // =========================================================
+    function spawnPacket() {
+        const paths = findAllShortestPaths('PCA');
+        if (paths.length === 0) return;
+
+        const mode = document.getElementById('routingMode').value;
+        let chosenPath = paths[0];
+        if (mode === 'multipath' && paths.length > 1) {
+            chosenPath = paths[multipathCursor % paths.length];
+            multipathCursor++;
+        }
+
+        const color = PACKET_COLORS[sentCount % PACKET_COLORS.length];
+        sentCount++;
+        packets.push({
+            path: chosenPath,
+            segIndex: 0,
+            segProg: 0,
+            color: color
+        });
+        refreshUI();
+    }
+
+    function updatePackets(dt) {
+        if (autoStream) {
+            autoTimer += dt;
+            if (autoTimer >= 0.45) {
+                autoTimer = 0;
+                spawnPacket();
+            }
+        }
+
+        const speed = 2.1;
+        for (let i = packets.length - 1; i >= 0; i--) {
+            const pkt = packets[i];
+            const currId = pkt.path[pkt.segIndex];
+            const nextId = pkt.path[pkt.segIndex + 1];
+
+            const link = LINKS.find(l => (l.a === currId && l.b === nextId) || (l.a === nextId && l.b === currId));
+            if (!link || !isLinkActive(link)) {
+                packets.splice(i, 1);
+                continue;
+            }
+
+            pkt.segProg += speed * dt;
+            if (pkt.segProg >= 1) {
+                pkt.segProg -= 1;
+                pkt.segIndex++;
+                if (pkt.segIndex >= pkt.path.length - 1) {
+                    arrivedCount++;
+                    packets.splice(i, 1);
+                    document.getElementById('statArrived').textContent = arrivedCount;
+                }
+            }
+        }
+    }
+
+    // =========================================================
+    // 5. Canvas描画とクリック判定（故障トグル）
+    // =========================================================
+    function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w: rect.width, h: rect.height };
+    }
+
+    function getNodeXY(node, w, h) {
+        return { x: node.rx * w, y: node.ry * h };
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        let t = lenSq === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        const projX = x1 + t * dx;
+        const projY = y1 + t * dy;
+        return Math.hypot(px - projX, py - projY);
+    }
+
+    function hitTest(mx, my) {
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        for (const n of NODES) {
+            if (n.type !== 'router') continue;
+            const pos = getNodeXY(n, w, h);
+            if (Math.hypot(mx - pos.x, my - pos.y) <= 28) {
+                return { kind: 'node', item: n };
+            }
+        }
+
+        for (const l of LINKS) {
+            const p1 = getNodeXY(getNode(l.a), w, h);
+            const p2 = getNodeXY(getNode(l.b), w, h);
+            if (distToSegment(mx, my, p1.x, p1.y, p2.x, p2.y) <= 12) {
+                return { kind: 'link', item: l };
+            }
+        }
+        return null;
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        hoverTarget = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+        canvas.style.cursor = hoverTarget ? 'pointer' : 'default';
+    });
+
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+        if (!hit) return;
+
+        hit.item.down = !hit.item.down;
+        refreshUI();
+    });
+
+    function draw() {
+        const { w, h } = resizeCanvas();
+        ctx.clearRect(0, 0, w, h);
+
+        // 背景グリッド
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 32) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 32) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        const paths = findAllShortestPaths('PCA');
+        const mode = document.getElementById('routingMode').value;
+        const activePaths = (mode === 'multipath') ? paths : (paths.length > 0 ? [paths[0]] : []);
+
+        const activeEdgeSet = new Set();
+        activePaths.forEach(p => {
+            for (let i = 0; i < p.length - 1; i++) {
+                activeEdgeSet.add(`${p[i]}-${p[i + 1]}`);
+                activeEdgeSet.add(`${p[i + 1]}-${p[i]}`);
+            }
+        });
+
+        // 1. リンク描画
+        LINKS.forEach(l => {
+            const p1 = getNodeXY(getNode(l.a), w, h);
+            const p2 = getNodeXY(getNode(l.b), w, h);
+            const isHovered = hoverTarget && hoverTarget.kind === 'link' && hoverTarget.item === l;
+            const active = isLinkActive(l);
+            const onRoute = active && activeEdgeSet.has(`${l.a}-${l.b}`);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+
+            if (l.down) {
+                ctx.strokeStyle = '#e11d48';
+                ctx.lineWidth = isHovered ? 5 : 3;
+                ctx.setLineDash([7, 7]);
+                ctx.stroke();
+
+                const mx = (p1.x + p2.x) / 2;
+                const my = (p1.y + p2.y) / 2;
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#fb7185';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(mx - 5, my - 5); ctx.lineTo(mx + 5, my + 5);
+                ctx.moveTo(mx + 5, my - 5); ctx.lineTo(mx - 5, my + 5);
+                ctx.stroke();
+            } else if (!active) {
+                ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else if (onRoute) {
+                ctx.strokeStyle = isHovered ? '#7dd3fc' : '#38bdf8';
+                ctx.lineWidth = isHovered ? 7 : 5;
+                ctx.stroke();
+            } else {
+                ctx.strokeStyle = isHovered ? '#94a3b8' : 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = isHovered ? 4.5 : 3;
+                ctx.stroke();
+            }
+            ctx.restore();
+        });
+
+        // 2. パケット描画
+        packets.forEach(pkt => {
+            const n1 = getNode(pkt.path[pkt.segIndex]);
+            const n2 = getNode(pkt.path[pkt.segIndex + 1]);
+            const p1 = getNodeXY(n1, w, h);
+            const p2 = getNodeXY(n2, w, h);
+            const px = p1.x + (p2.x - p1.x) * pkt.segProg;
+            const py = p1.y + (p2.y - p1.y) * pkt.segProg;
+
+            ctx.save();
+            ctx.fillStyle = pkt.color;
+            ctx.shadowColor = pkt.color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+        });
+
+        // 3. ノード（PC・ルーター）描画
+        NODES.forEach(n => {
+            const pos = getNodeXY(n, w, h);
+            const isHovered = hoverTarget && hoverTarget.kind === 'node' && hoverTarget.item === n;
+
+            ctx.save();
+            if (n.type === 'pc') {
+                const r = 26;
+                ctx.fillStyle = n.id === 'PCA' ? '#2563eb' : '#059669';
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(n.label, pos.x, pos.y);
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText(n.sub, pos.x, pos.y + r + 14);
+            } else {
+                const r = isHovered ? 26 : 24;
+                if (n.down) {
+                    ctx.fillStyle = '#4c0519';
+                    ctx.strokeStyle = '#fb7185';
+                } else {
+                    ctx.fillStyle = isHovered ? '#334155' : '#1e293b';
+                    ctx.strokeStyle = '#38bdf8';
+                }
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = n.down ? '#fda4af' : '#ffffff';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(n.label, pos.x, pos.y - (n.down ? 4 : 0));
+
+                if (n.down) {
+                    ctx.fillStyle = '#fb7185';
+                    ctx.font = 'bold 9px sans-serif';
+                    ctx.fillText('FAULT', pos.x, pos.y + 9);
+                }
+            }
+            ctx.restore();
+        });
+    }
+
+    // =========================================================
+    // 6. ボタンイベント・メインループ
+    // =========================================================
+    document.getElementById('btnSendPacket').addEventListener('click', spawnPacket);
+
+    const btnAutoStream = document.getElementById('btnAutoStream');
+    btnAutoStream.addEventListener('click', () => {
+        autoStream = !autoStream;
+        btnAutoStream.textContent = autoStream ? '⏸ 連続送信: ON' : '▶ 連続送信: OFF';
+        btnAutoStream.classList.toggle('active', autoStream);
+        if (autoStream) spawnPacket();
+    });
+
+    document.getElementById('btnRandomBreak').addEventListener('click', () => {
+        const candidates = [
+            ...NODES.filter(n => n.type === 'router' && !n.down),
+            ...LINKS.filter(l => !l.down)
+        ];
+        if (candidates.length === 0) return;
+        const target = candidates[Math.floor(Math.random() * candidates.length)];
+        target.down = true;
+        refreshUI();
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+        NODES.forEach(n => n.down = false);
+        LINKS.forEach(l => l.down = false);
+        packets = [];
+        sentCount = 0;
+        arrivedCount = 0;
+        refreshUI();
+    });
+
+    document.getElementById('routingMode').addEventListener('change', refreshUI);
+
+    window.onload = function () {
+        let lastTs = performance.now();
+        function loop(ts) {
+            const dt = Math.min(0.05, (ts - lastTs) / 1000);
+            lastTs = ts;
+            updatePackets(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+        refreshUI();
+        requestAnimationFrame(loop);
+    };
+})();
+</script>
+</body>
+</html>
