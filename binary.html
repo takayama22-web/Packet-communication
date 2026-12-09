@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【情報I】2進数・10進数・16進数 ビジュアル変換シミュレーター</title>
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --border-color: #cbd5e1;
+            --accent-amber: #f59e0b;
+            --accent-blue: #0284c7;
+            --accent-emerald: #059669;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.45;
+            padding-bottom: 2.5rem;
+        }
+
+        /* ヘッダー */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 0.9rem 1.25rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge-tag {
+            display: inline-block;
+            background-color: #fbbf24;
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            margin-bottom: 0.2rem;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .header-sub {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+
+        /* モード切替タブ */
+        .mode-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 0.3rem;
+            border-radius: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 0.45rem 0.85rem;
+            border-radius: 0.55rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn.active {
+            background: #fbbf24;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(251, 191, 36, 0.35);
+        }
+
+        /* 操作バー */
+        .control-bar {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .control-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 0.85rem 1.2rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        button.btn {
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.62rem 1.1rem;
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+        }
+
+        button.btn:hover:not(:disabled) { filter: brightness(1.06); }
+        button.btn:active:not(:disabled) { transform: scale(0.97); }
+        button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+        }
+
+        .btn-blue {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            color: #ffffff;
+        }
+
+        .btn-green {
+            background-color: #059669;
+            color: #ffffff;
+        }
+
+        .btn-reset {
+            background-color: #475569;
+            color: #ffffff;
+        }
+
+        .input-box {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 0.42rem 0.8rem;
+            border-radius: 0.75rem;
+            font-size: 0.83rem;
+            font-weight: 700;
+        }
+
+        .input-box input[type="number"] {
+            width: 82px;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.45rem;
+            padding: 0.25rem 0.45rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.95rem;
+            font-weight: 800;
+            text-align: right;
+            color: #0f172a;
+        }
+
+        /* 数値モニター（2進・10進・16進同時表示） */
+        .readout-strip {
+            max-width: 1360px;
+            margin: 0.9rem auto 0;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.85rem;
+        }
+
+        @media (max-width: 820px) {
+            .readout-strip {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .readout-card {
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: 0.95rem;
+            padding: 0.75rem 1.1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .readout-card.bin { border-left: 6px solid #f59e0b; }
+        .readout-card.dec { border-left: 6px solid #0284c7; }
+        .readout-card.hex { border-left: 6px solid #059669; }
+
+        .readout-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--text-sub);
+        }
+
+        .readout-sub {
+            font-size: 0.72rem;
+            color: #94a3b8;
+        }
+
+        .readout-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.55rem;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+        }
+
+        .readout-card.bin .readout-value { color: #b45309; }
+        .readout-card.dec .readout-value { color: #0369a1; }
+        .readout-card.hex .readout-value { color: #047857; }
+
+        /* メインステージ */
+        .stage-wrap {
+            max-width: 1360px;
+            margin: 0.9rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .stage-card {
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: 1.1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        }
+
+        /* モード1＆3：8ビット電球＆重みカードエリア */
+        .bits-stage {
+            background: #0f172a;
+            padding: 1.35rem 1.2rem 1.5rem;
+            color: #ffffff;
+        }
+
+        .stage-hint {
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-bottom: 1rem;
+        }
+
+        .bits-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0.65rem;
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 780px) {
+            .bits-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .bit-col {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 0.95rem;
+            padding: 0.75rem 0.45rem;
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.16s ease;
+            position: relative;
+        }
+
+        .bit-col:hover {
+            border-color: #94a3b8;
+            transform: translateY(-2px);
+        }
+
+        .bit-col.on {
+            background: linear-gradient(180deg, #451a03 0%, #1e293b 100%);
+            border-color: #fbbf24;
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.32);
+        }
+
+        .bit-col.carry-flash {
+            animation: carryPulse 0.45s ease;
+        }
+
+        @keyframes carryPulse {
+            0% { transform: scale(1.07); border-color: #38bdf8; }
+            100% { transform: scale(1); }
+        }
+
+        /* 16進モード時の上位4ビット／下位4ビット枠 */
+        .bit-col.hex-high {
+            border-top: 5px solid #38bdf8;
+        }
+        .bit-col.hex-low {
+            border-top: 5px solid #34d399;
+        }
+
+        .bit-power {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        .bit-weight {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #e2e8f0;
+            margin: 0.15rem 0 0.5rem;
+        }
+
+        .bit-col.on .bit-weight {
+            color: #fde047;
+        }
+
+        /* 電球ビジュアル */
+        .bulb-circle {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 0.55rem;
+            border-radius: 50%;
+            background: #0f172a;
+            border: 3px solid #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            transition: all 0.15s ease;
+        }
+
+        .bit-col.on .bulb-circle {
+            background: radial-gradient(circle, #fef08a 0%, #f59e0b 75%, #b45309 100%);
+            border-color: #ffffff;
+            box-shadow: 0 0 22px #fbbf24;
+        }
+
+        .bit-digit {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: #64748b;
+            background: #0f172a;
+            border-radius: 0.5rem;
+            padding: 0.15rem 0;
+        }
+
+        .bit-col.on .bit-digit {
+            color: #ffffff;
+            background: #d97706;
+        }
+
+        /* ドット（粒）の可視化バー */
+        .dots-wrap {
+            margin-top: 0.5rem;
+            min-height: 26px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            padding: 0 4px;
+        }
+
+        .dot-unit {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #334155;
+        }
+
+        .bit-col.on .dot-unit {
+            background: #fbbf24;
+        }
+
+        /* 足し算式バー */
+        .formula-bar {
+            max-width: 1080px;
+            margin: 1.15rem auto 0;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.85rem;
+            padding: 0.75rem 1rem;
+            text-align: center;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: #fde047;
+            word-break: break-all;
+        }
+
+        /* 16進数4ビット分割パネル */
+        .hex-split-panel {
+            max-width: 1080px;
+            margin: 1.15rem auto 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 720px) {
+            .hex-split-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hex-nibble-card {
+            background: #1e293b;
+            border-radius: 0.85rem;
+            padding: 0.8rem 1rem;
+            border: 2px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hex-nibble-card.high { border-color: #38bdf8; }
+        .hex-nibble-card.low { border-color: #34d399; }
+
+        .nibble-info {
+            font-size: 0.82rem;
+            color: #cbd5e1;
+        }
+
+        .nibble-bits {
+            font-family: monospace;
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: #ffffff;
+            margin-top: 0.15rem;
+        }
+
+        .nibble-hex-val {
+            font-family: monospace;
+            font-size: 2rem;
+            font-weight: 900;
+            padding: 0.2rem 0.85rem;
+            border-radius: 0.6rem;
+            background: #0f172a;
+        }
+
+        /* モード2：2で割り続ける筆算（すだれ算）ステージ */
+        .division-stage {
+            background: #0f172a;
+            padding: 1.4rem 1.2rem;
+            color: #ffffff;
+            display: none;
+        }
+
+        .division-layout {
+            max-width: 960px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 820px) {
+            .division-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .ladder-box {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.95rem;
+            padding: 1rem 1.2rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .ladder-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.35rem 0.5rem;
+            border-radius: 0.5rem;
+            font-size: 1.05rem;
+            font-weight: 800;
+            animation: fadeSlide 0.25s ease;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .ladder-divisor {
+            color: #38bdf8;
+            width: 2.2rem;
+            text-align: right;
+        }
+
+        .ladder-dividend {
+            border-left: 3px solid #94a3b8;
+            border-bottom: 3px solid #94a3b8;
+            padding: 0.2rem 0.9rem;
+            min-width: 4.5rem;
+            text-align: right;
+            color: #ffffff;
+        }
+
+        .ladder-dividend.final-zero {
+            border-bottom: none;
+            color: #94a3b8;
+        }
+
+        .ladder-rem {
+            color: #fbbf24;
+            font-size: 0.95rem;
+        }
+
+        .ladder-rem span.bit-pill {
+            display: inline-block;
+            background: #d97706;
+            color: #ffffff;
+            padding: 0.1rem 0.55rem;
+            border-radius: 0.4rem;
+            margin-left: 0.3rem;
+        }
+
+        .division-guide {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.95rem;
+            padding: 1rem 1.15rem;
+        }
+
+        .division-guide h3 {
+            font-size: 0.95rem;
+            color: #fbbf24;
+            margin-bottom: 0.45rem;
+        }
+
+        .division-guide p {
+            font-size: 0.84rem;
+            color: #cbd5e1;
+            margin-bottom: 0.65rem;
+        }
+
+        .read-up-box {
+            background: #0f172a;
+            border: 2px solid #34d399;
+            border-radius: 0.7rem;
+            padding: 0.65rem 0.85rem;
+            text-align: center;
+        }
+
+        .read-up-label {
+            font-size: 0.75rem;
+            color: #6ee7b7;
+            font-weight: 800;
+        }
+
+        .read-up-bits {
+            font-family: monospace;
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 0.12em;
+            margin-top: 0.2rem;
+        }
+
+        /* 下部解説バナー */
+        .explain-banner {
+            padding: 0.85rem 1.2rem;
+            background: #fffbeb;
+            border-top: 1px solid #fde68a;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #78350f;
+        }
+
+        /* 学習ポイントフッター */
+        .summary-section {
+            max-width: 1360px;
+            margin: 1.1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.1rem;
+        }
+
+        @media (max-width: 900px) {
+            .summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .summary-col h3 {
+            font-size: 0.92rem;
+            font-weight: 800;
+            margin-bottom: 0.3rem;
+            color: #0f172a;
+        }
+
+        .summary-col p {
+            font-size: 0.82rem;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <span class="badge-tag">高校「情報I」情報のデジタル化と基数変換</span>
+            <h1>2進数・10進数・16進数 ビジュアル変換シミュレーター</h1>
+            <p class="header-sub">電球（ビット）のON/OFFと重みカードを使って、2進数の仕組みと基数変換を直感的に理解しよう。</p>
+        </div>
+
+        <div class="mode-tabs">
+            <button id="tabBulbs" class="tab-btn active" type="button">1. 2進数 ⇄ 10進数（電球＆重み）</button>
+            <button id="tabDiv" class="tab-btn" type="button">2. 10進数 → 2進数（2で割る筆算）</button>
+            <button id="tabHex" class="tab-btn" type="button">3. 2進数 ⇄ 16進数（4ビット区切り）</button>
+        </div>
+    </div>
+</header>
+
+<!-- 操作バー -->
+<section class="control-bar">
+    <div class="control-card">
+        <div class="btn-group">
+            <button id="btnPlusOne" class="btn btn-primary" type="button">➕ 1 カウントアップ（繰り上がり実験）</button>
+            <button id="btnMinusOne" class="btn btn-blue" type="button">➖ 1 カウントダウン</button>
+            <button id="btnDivStep" class="btn btn-green" type="button" style="display:none;">⏭ 1ステップずつ2で割る</button>
+            <button id="btnDivAll" class="btn btn-blue" type="button" style="display:none;">⚡ 最後まで一気に計算</button>
+            <button id="btnRandom" class="btn btn-green" type="button">🎲 ランダム問題</button>
+            <button id="btnClear" class="btn btn-reset" type="button">↺ 0 にリセット</button>
+        </div>
+
+        <div class="input-box">
+            <label for="decInput">10進数を直接入力 (0〜255):</label>
+            <input type="number" id="decInput" min="0" max="255" value="0">
+        </div>
+    </div>
+</section>
+
+<!-- 3進法同時モニター -->
+<section class="readout-strip">
+    <div class="readout-card bin">
+        <div>
+            <div class="readout-label">2進数（8ビット / 1バイト）</div>
+            <div class="readout-sub">0 と 1 の2種類の数字だけで表現</div>
+        </div>
+        <div id="binReadout" class="readout-value">0000 0000</div>
+    </div>
+
+    <div class="readout-card dec">
+        <div>
+            <div class="readout-label">10進数（私たちが普段使う数）</div>
+            <div class="readout-sub">点灯している重みの合計</div>
+        </div>
+        <div id="decReadout" class="readout-value">0</div>
+    </div>
+
+    <div class="readout-card hex">
+        <div>
+            <div class="readout-label">16進数（Hexadecimal）</div>
+            <div class="readout-sub">4ビットずつ2桁にまとめた表現</div>
+        </div>
+        <div id="hexReadout" class="readout-value">00</div>
+    </div>
+</section>
+
+<!-- メインステージ -->
+<main class="stage-wrap">
+    <div class="stage-card">
+
+        <!-- モード1 & 3：8ビット電球ステージ -->
+        <div id="bitsStage" class="bits-stage">
+            <div id="stageHint" class="stage-hint">
+                💡 下の8個の電球（ビット）をクリックしてON/OFFを切り替えるか、「➕ 1 カウントアップ」で桁上がりを観察しよう！
+            </div>
+
+            <div id="bitsGrid" class="bits-grid"></div>
+
+            <!-- モード1用：足し算式 -->
+            <div id="formulaBar" class="formula-bar">
+                計算式: すべてOFF（0） = 0
+            </div>
+
+            <!-- モード3用：上位4ビット・下位4ビット分解パネル -->
+            <div id="hexSplitPanel" class="hex-split-panel" style="display:none;">
+                <div class="hex-nibble-card high">
+                    <div>
+                        <div class="nibble-info">上位4ビット（重み: 8, 4, 2, 1）</div>
+                        <div id="highNibbleBits" class="nibble-bits">0000 → 10進数: 0</div>
+                    </div>
+                    <div id="highNibbleHex" class="nibble-hex-val" style="color:#38bdf8;">0</div>
+                </div>
+                <div class="hex-nibble-card low">
+                    <div>
+                        <div class="nibble-info">下位4ビット（重み: 8, 4, 2, 1）</div>
+                        <div id="lowNibbleBits" class="nibble-bits">0000 → 10進数: 0</div>
+                    </div>
+                    <div id="lowNibbleHex" class="nibble-hex-val" style="color:#34d399;">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- モード2：10進数 → 2進数（2で割り続ける筆算）ステージ -->
+        <div id="divisionStage" class="division-stage">
+            <div class="division-layout">
+                <div class="ladder-box">
+                    <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:0.6rem; font-family:sans-serif;">
+                        ▼ 商が 0 になるまで「2」で割り続け、右側に「余り（0 または 1）」を書き出します
+                    </div>
+                    <div id="ladderRows"></div>
+                </div>
+
+                <div class="division-guide">
+                    <h3>📐 なぜ2で割ると2進数になるの？</h3>
+                    <p>10進数を2で割ったときの<strong>「余り」</strong>は、一番右の桁（1の位）が奇数なら1、偶数なら0になる性質を利用しています。商をさらに2で割り続けることで、右の桁から順番にビットが求まります。</p>
+                    <p>そのため、求まった余りを<strong>下から上へ（↑）逆順に並べる</strong>と2進数になります。</p>
+                    <div class="read-up-box">
+                        <div class="read-up-label">↑ 下から上に余りを並べた2進数</div>
+                        <div id="readUpBits" class="read-up-bits">00000000</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="explainBanner" class="explain-banner">
+            <span>💡</span>
+            <span id="explainText">2進数の各桁は右から「1, 2, 4, 8, 16, 32, 64, 128」と2倍ずつ重みが増えます。ON（1）になっている桁の重みをすべて足すと10進数になります！</span>
+        </div>
+
+    </div>
+</main>
+
+<!-- 学習ポイント解説フッター -->
+<section class="summary-section">
+    <div class="summary-card">
+        <div class="summary-col">
+            <h3>💡 ビット（bit）とバイト（Byte）</h3>
+            <p>コンピュータ内部の電気信号（ON=1 / OFF=0）の1桁を<strong>1ビット（bit）</strong>と呼びます。このシミュレーターのように8ビット集めた単位を<strong>1バイト（Byte）</strong>といい、<code>00000000</code>（0）〜<code>11111111</code>（255）まで<strong>256通り</strong>の数を表せます。</p>
+        </div>
+        <div class="summary-col">
+            <h3>🔢 桁上がり（繰り上がり）のルール</h3>
+            <p>10進数は「9」の次に「10」へ繰り上がりますが、2進数は「0」と「1」の2種類しかないため、<strong>「1」に1を足すと「10（2）」へ繰り上がります</strong>。「➕ 1 カウントアップ」を連打して右から左へ光が移る様子を確認しましょう。</p>
+        </div>
+        <div class="summary-col">
+            <h3>🎨 なぜ16進数（0〜9, A〜F）を使う？</h3>
+            <p>2進数は桁数が長くなり人間には読みにくいため、<strong>2進数4桁（0〜15）を1文字で表せる16進数</strong>がよく使われます（10=A, 11=B, 12=C, 13=D, 14=E, 15=F）。Webの色指定（<code>#FF8800</code>など）でもおなじみです。</p>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    const WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1];
+    const POWERS = ['2⁷', '2⁶', '2⁵', '2⁴', '2³', '2²', '2¹', '2⁰'];
+    const HEX_CHARS = '0123456789ABCDEF';
+
+    let currentValue = 0; // デフォルト 0
+    let currentTab = 'bulbs'; // 'bulbs' | 'div' | 'hex'
+
+    let divSteps = [];
+    let divVisibleCount = 0;
+
+    const decInput = document.getElementById('decInput');
+    const bitsGrid = document.getElementById('bitsGrid');
+
+    // =========================================================
+    // 1. 8ビット電球カード初期化
+    // =========================================================
+    function buildBitColumns() {
+        bitsGrid.innerHTML = '';
+        for (let i = 0; i < 8; i++) {
+            const w = WEIGHTS[i];
+            const col = document.createElement('div');
+            col.className = 'bit-col';
+            col.id = `bit-col-${i}`;
+
+            const dotCount = Math.min(32, w);
+            let dotsHtml = '';
+            for (let d = 0; d < dotCount; d++) {
+                dotsHtml += '<span class="dot-unit"></span>';
+            }
+
+            col.innerHTML = `
+                <div class="bit-power">${POWERS[i]}の位</div>
+                <div class="bit-weight">${w}</div>
+                <div class="bulb-circle" id="bulb-${i}">💡</div>
+                <div class="bit-digit" id="digit-${i}">0</div>
+                <div class="dots-wrap" title="重み ${w}">${dotsHtml}</div>
+            `;
+
+            col.addEventListener('click', () => {
+                const bitMask = 1 << (7 - i);
+                setValue(currentValue ^ bitMask, [i]);
+            });
+
+            bitsGrid.appendChild(col);
+        }
+    }
+
+    // =========================================================
+    // 2. 値更新＆全表示シンクロ
+    // =========================================================
+    function setValue(val, changedIndices = []) {
+        currentValue = Math.max(0, Math.min(255, Math.floor(val)));
+        decInput.value = currentValue;
+
+        const binStr = currentValue.toString(2).padStart(8, '0');
+        const highBin = binStr.slice(0, 4);
+        const lowBin = binStr.slice(4, 8);
+        const highVal = parseInt(highBin, 2);
+        const lowVal = parseInt(lowBin, 2);
+        const hexStr = HEX_CHARS[highVal] + HEX_CHARS[lowVal];
+
+        document.getElementById('binReadout').textContent = `${highBin} ${lowBin}`;
+        document.getElementById('decReadout').textContent = String(currentValue);
+        document.getElementById('hexReadout').textContent = hexStr;
+
+        const activeWeights = [];
+        for (let i = 0; i < 8; i++) {
+            const isOn = binStr[i] === '1';
+            const col = document.getElementById(`bit-col-${i}`);
+            col.classList.toggle('on', isOn);
+
+            if (currentTab === 'hex') {
+                col.classList.toggle('hex-high', i < 4);
+                col.classList.toggle('hex-low', i >= 4);
+            } else {
+                col.classList.remove('hex-high', 'hex-low');
+            }
+
+            if (changedIndices.includes(i)) {
+                col.classList.remove('carry-flash');
+                void col.offsetWidth;
+                col.classList.add('carry-flash');
+            }
+
+            document.getElementById(`digit-${i}`).textContent = isOn ? '1' : '0';
+            if (isOn) activeWeights.push(WEIGHTS[i]);
+        }
+
+        const formulaBar = document.getElementById('formulaBar');
+        if (activeWeights.length === 0) {
+            formulaBar.textContent = '計算式: すべてOFF（0） = 0';
+        } else {
+            formulaBar.textContent = `計算式: ${activeWeights.join(' + ')} = ${currentValue}`;
+        }
+
+        document.getElementById('highNibbleBits').textContent = `${highBin} → 10進数: ${highVal}`;
+        document.getElementById('highNibbleHex').textContent = HEX_CHARS[highVal];
+        document.getElementById('lowNibbleBits').textContent = `${lowBin} → 10進数: ${lowVal}`;
+        document.getElementById('lowNibbleHex').textContent = HEX_CHARS[lowVal];
+
+        prepareDivisionSteps(currentValue);
+    }
+
+    // =========================================================
+    // 3. 2で割り続ける筆算（モード2）ロジック
+    // =========================================================
+    function prepareDivisionSteps(num) {
+        divSteps = [];
+        let n = num;
+        if (n === 0) {
+            divSteps.push({ dividend: 0, quotient: 0, rem: 0 });
+        } else {
+            while (n > 0) {
+                divSteps.push({
+                    dividend: n,
+                    quotient: Math.floor(n / 2),
+                    rem: n % 2
+                });
+                n = Math.floor(n / 2);
+            }
+        }
+        divVisibleCount = divSteps.length;
+        renderDivisionLadder();
+    }
+
+    function renderDivisionLadder() {
+        const container = document.getElementById('ladderRows');
+        container.innerHTML = '';
+
+        const shown = divSteps.slice(0, divVisibleCount);
+        shown.forEach((st) => {
+            const row = document.createElement('div');
+            row.className = 'ladder-row';
+            row.innerHTML = `
+                <span class="ladder-divisor">2 )</span>
+                <span class="ladder-dividend">${st.dividend}</span>
+                <span class="ladder-rem">… 余り <span class="bit-pill">${st.rem}</span></span>
+            `;
+            container.appendChild(row);
+        });
+
+        if (shown.length > 0) {
+            const last = shown[shown.length - 1];
+            const finalRow = document.createElement('div');
+            finalRow.className = 'ladder-row';
+            finalRow.innerHTML = `
+                <span class="ladder-divisor"></span>
+                <span class="ladder-dividend final-zero">${last.quotient}</span>
+                <span style="font-size:0.78rem; color:#94a3b8;">${last.quotient === 0 ? '← 商が0になったら終了！' : '← さらに2で割れます'}</span>
+            `;
+            container.appendChild(finalRow);
+        }
+
+        const bitsFromBottom = shown.map(s => s.rem).reverse().join('');
+        const padded = bitsFromBottom.padStart(8, '0');
+        document.getElementById('readUpBits').textContent =
+            divVisibleCount === divSteps.length ? padded : `${bitsFromBottom}（計算中…）`;
+    }
+
+    // =========================================================
+    // 4. タブ切替＆ボタン操作
+    // =========================================================
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('tabBulbs').classList.toggle('active', tab === 'bulbs');
+        document.getElementById('tabDiv').classList.toggle('active', tab === 'div');
+        document.getElementById('tabHex').classList.toggle('active', tab === 'hex');
+
+        const bitsStage = document.getElementById('bitsStage');
+        const divisionStage = document.getElementById('divisionStage');
+        const formulaBar = document.getElementById('formulaBar');
+        const hexSplitPanel = document.getElementById('hexSplitPanel');
+
+        const btnPlusOne = document.getElementById('btnPlusOne');
+        const btnMinusOne = document.getElementById('btnMinusOne');
+        const btnDivStep = document.getElementById('btnDivStep');
+        const btnDivAll = document.getElementById('btnDivAll');
+
+        if (tab === 'div') {
+            bitsStage.style.display = 'none';
+            divisionStage.style.display = 'block';
+            btnPlusOne.style.display = 'none';
+            btnMinusOne.style.display = 'none';
+            btnDivStep.style.display = 'inline-flex';
+            btnDivAll.style.display = 'inline-flex';
+            divVisibleCount = 1;
+            renderDivisionLadder();
+            document.getElementById('explainText').textContent =
+                '「⏭ 1ステップずつ2で割る」を押すと、商が0になるまで2で割り続け、余りを下から並べて2進数を作る手順を追えます。';
+        } else {
+            bitsStage.style.display = 'block';
+            divisionStage.style.display = 'none';
+            btnPlusOne.style.display = 'inline-flex';
+            btnMinusOne.style.display = 'inline-flex';
+            btnDivStep.style.display = 'none';
+            btnDivAll.style.display = 'none';
+
+            if (tab === 'hex') {
+                formulaBar.style.display = 'none';
+                hexSplitPanel.style.display = 'grid';
+                document.getElementById('stageHint').textContent =
+                    '🎨 8ビットを「上位4ビット（青）」と「下位4ビット（緑）」に分けると、それぞれが0〜15（16進数の0〜F）にぴったり対応します！';
+                document.getElementById('explainText').textContent =
+                    '2進数4桁で「0〜15（16通り）」を表せるため、4ビットごとに区切るだけで16進数1桁にそのまま変換できます（10→A, 11→B, 12→C, 13→D, 14→E, 15→F）。';
+            } else {
+                formulaBar.style.display = 'block';
+                hexSplitPanel.style.display = 'none';
+                document.getElementById('stageHint').textContent =
+                    '💡 下の8個の電球（ビット）をクリックしてON/OFFを切り替えるか、「➕ 1 カウントアップ」で桁上がりを観察しよう！';
+                document.getElementById('explainText').textContent =
+                    '2進数の各桁は右から「1, 2, 4, 8, 16, 32, 64, 128」と2倍ずつ重みが増えます。ON（1）になっている桁の重みをすべて足すと10進数になります！';
+            }
+            setValue(currentValue);
+        }
+    }
+
+    document.getElementById('tabBulbs').addEventListener('click', () => switchTab('bulbs'));
+    document.getElementById('tabDiv').addEventListener('click', () => switchTab('div'));
+    document.getElementById('tabHex').addEventListener('click', () => switchTab('hex'));
+
+    document.getElementById('btnPlusOne').addEventListener('click', () => {
+        const prevBin = currentValue.toString(2).padStart(8, '0');
+        const nextVal = (currentValue + 1) % 256;
+        const nextBin = nextVal.toString(2).padStart(8, '0');
+        const changed = [];
+        for (let i = 0; i < 8; i++) {
+            if (prevBin[i] !== nextBin[i]) changed.push(i);
+        }
+        setValue(nextVal, changed);
+    });
+
+    document.getElementById('btnMinusOne').addEventListener('click', () => {
+        const prevBin = currentValue.toString(2).padStart(8, '0');
+        const nextVal = (currentValue + 255) % 256;
+        const nextBin = nextVal.toString(2).padStart(8, '0');
+        const changed = [];
+        for (let i = 0; i < 8; i++) {
+            if (prevBin[i] !== nextBin[i]) changed.push(i);
+        }
+        setValue(nextVal, changed);
+    });
+
+    document.getElementById('btnDivStep').addEventListener('click', () => {
+        if (divVisibleCount < divSteps.length) {
+            divVisibleCount++;
+        } else {
+            divVisibleCount = 1;
+        }
+        renderDivisionLadder();
+    });
+
+    document.getElementById('btnDivAll').addEventListener('click', () => {
+        divVisibleCount = divSteps.length;
+        renderDivisionLadder();
+    });
+
+    document.getElementById('btnRandom').addEventListener('click', () => {
+        const rnd = Math.floor(Math.random() * 255) + 1;
+        setValue(rnd);
+        if (currentTab === 'div') {
+            divVisibleCount = 1;
+            renderDivisionLadder();
+        }
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+        setValue(0);
+    });
+
+    decInput.addEventListener('input', () => {
+        const parsed = parseInt(decInput.value, 10);
+        if (!isNaN(parsed)) {
+            setValue(parsed);
+            if (currentTab === 'div') {
+                divVisibleCount = 1;
+                renderDivisionLadder();
+            }
+        }
+    });
+
+    buildBitColumns();
+    setValue(0);
+})();
+</script>
+</body>
+</html>
