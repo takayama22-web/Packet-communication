@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【情報I】回線交換 vs パケット交換 同時比較シミュレーター</title>
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --border-color: #cbd5e1;
+
+            --circuit-accent: #e11d48;
+            --circuit-light: #fff1f2;
+            --packet-accent: #0284c7;
+            --packet-light: #f0f9ff;
+
+            --pc1-color: #2563eb; /* 青 */
+            --pc2-color: #059669; /* 緑 */
+            --pc3-color: #d97706; /* 橙 */
+            --pc4-color: #9333ea; /* 紫 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.45;
+            padding-bottom: 2rem;
+        }
+
+        /* ヘッダー */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 0.9rem 1.25rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge-tag {
+            display: inline-block;
+            background-color: #38bdf8;
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            margin-bottom: 0.2rem;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+        }
+
+        .header-sub {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+
+        /* 統合操作バー */
+        .control-bar {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .control-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 0.85rem 1.2rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        button.btn {
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.7rem 1.25rem;
+            font-size: 0.92rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        button.btn:hover {
+            filter: brightness(1.06);
+        }
+
+        button.btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+            font-size: 1rem;
+            padding: 0.75rem 1.5rem;
+        }
+
+        .btn-reset {
+            background-color: #475569;
+            color: #ffffff;
+        }
+
+        .single-send-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            background: #f8fafc;
+            padding: 0.35rem 0.65rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .single-send-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-right: 0.2rem;
+        }
+
+        .btn-mini {
+            border: none;
+            border-radius: 0.5rem;
+            padding: 0.38rem 0.65rem;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.15s;
+        }
+
+        .btn-mini:hover { opacity: 0.9; }
+        .btn-mini:active { transform: scale(0.95); }
+
+        .speed-box {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 0.45rem 0.85rem;
+            border-radius: 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .speed-box input[type="range"] {
+            width: 95px;
+            accent-color: #0284c7;
+            cursor: pointer;
+        }
+
+        /* 2カラム比較グリッド */
+        .comparison-grid {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.15rem;
+        }
+
+        @media (max-width: 960px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sim-panel {
+            background: var(--bg-card);
+            border-radius: 1.1rem;
+            border: 2px solid var(--border-color);
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sim-panel.circuit-panel {
+            border-top: 6px solid var(--circuit-accent);
+        }
+
+        .sim-panel.packet-panel {
+            border-top: 6px solid var(--packet-accent);
+        }
+
+        .panel-header {
+            padding: 0.85rem 1.1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .circuit-panel .panel-header { background-color: var(--circuit-light); }
+        .packet-panel .panel-header { background-color: var(--packet-light); }
+
+        .panel-title-wrap h2 {
+            font-size: 1.12rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .circuit-panel h2 { color: #be123c; }
+        .packet-panel h2 { color: #0369a1; }
+
+        .panel-subtitle {
+            font-size: 0.78rem;
+            color: var(--text-sub);
+            margin-top: 0.1rem;
+        }
+
+        .timer-badge {
+            background: #0f172a;
+            color: #ffffff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.88rem;
+            font-weight: 700;
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .timer-badge span.val {
+            color: #38bdf8;
+            min-width: 3.4rem;
+            text-align: right;
+        }
+
+        /* キャンバス領域 */
+        .canvas-box {
+            position: relative;
+            width: 100%;
+            height: 310px;
+            background-color: #0f172a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* リアルタイム状況バナー */
+        .live-note {
+            padding: 0.55rem 1rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .circuit-panel .live-note {
+            background: #fff8f8;
+            color: #9f1239;
+        }
+
+        .packet-panel .live-note {
+            background: #f5fbff;
+            color: #075985;
+        }
+
+        /* ゲージ一覧エリア */
+        .gauges-section {
+            padding: 0.9rem 1.1rem 1.1rem;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .gauges-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--text-sub);
+            padding-bottom: 0.25rem;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .gauge-row {
+            display: grid;
+            grid-template-columns: 62px 96px 1fr 118px;
+            align-items: center;
+            gap: 0.6rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.65rem;
+            padding: 0.45rem 0.65rem;
+        }
+
+        @media (max-width: 520px) {
+            .gauge-row {
+                grid-template-columns: 56px 1fr;
+                row-gap: 0.35rem;
+            }
+        }
+
+        .pc-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #ffffff;
+            padding: 0.2rem 0.45rem;
+            border-radius: 0.45rem;
+        }
+
+        .status-pill {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.18rem 0.45rem;
+            border-radius: 999px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .st-idle { background: #e2e8f0; color: #475569; }
+        .st-handshake { background: #fef08a; color: #854d0e; }
+        .st-sending { background: #dbeafe; color: #1d4ed8; }
+        .st-waiting { background: #ffe4e6; color: #be123c; }
+        .st-done { background: #dcfce7; color: #15803d; }
+
+        .progress-track {
+            width: 100%;
+            height: 16px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            transition: width 0.08s linear;
+        }
+
+        .metrics-box {
+            display: flex;
+            justify-content: flex-end;
+            align-items: baseline;
+            gap: 0.45rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .speed-val {
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .speed-val.zero {
+            color: #94a3b8;
+        }
+
+        .pct-val {
+            font-weight: 800;
+            min-width: 2.7rem;
+            text-align: right;
+            color: #334155;
+        }
+
+        /* 学習ポイント解説フッター */
+        .summary-section {
+            max-width: 1360px;
+            margin: 1.15rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .summary-col h3 {
+            font-size: 0.95rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+        }
+
+        .summary-col p {
+            font-size: 0.84rem;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <span class="badge-tag">高校「情報I」ネットワーク通信比較</span>
+            <h1>回線交換方式 vs パケット交換方式（1本の共有回線・4台同時送信モデル）</h1>
+            <p class="header-sub">中継局間の回線は1本（最大容量 100 Mbps）のみ。4台のPCが同時に100MBのデータを送信したときの違いを比べよう。</p>
+        </div>
+    </div>
+</header>
+
+<!-- 統合操作パネル -->
+<section class="control-bar">
+    <div class="control-card">
+        <div class="btn-group">
+            <button id="btnSendAll" class="btn btn-primary" type="button">🚀 4台同時にデータ送信開始</button>
+            <button id="btnReset" class="btn btn-reset" type="button">↺ リセット</button>
+
+            <div class="single-send-group">
+                <span class="single-send-label">個別送信:</span>
+                <button class="btn-mini" style="background:var(--pc1-color);" data-pc="0" type="button">PC-1</button>
+                <button class="btn-mini" style="background:var(--pc2-color);" data-pc="1" type="button">PC-2</button>
+                <button class="btn-mini" style="background:var(--pc3-color);" data-pc="2" type="button">PC-3</button>
+                <button class="btn-mini" style="background:var(--pc4-color);" data-pc="3" type="button">PC-4</button>
+            </div>
+        </div>
+
+        <div class="speed-box">
+            <label for="speedSlider">再生速度:</label>
+            <input type="range" id="speedSlider" min="0.5" max="2.5" step="0.25" value="1.0">
+            <span id="speedLabel" style="min-width:2.6rem; text-align:right;">1.0x</span>
+        </div>
+    </div>
+</section>
+
+<!-- 左右同時比較エリア -->
+<main class="comparison-grid">
+
+    <!-- 左パネル：回線交換方式 -->
+    <section class="sim-panel circuit-panel">
+        <div class="panel-header">
+            <div class="panel-title-wrap">
+                <h2>🔴 回線交換方式（Circuit Switching）</h2>
+                <p class="panel-subtitle">1本の共有回線を「1組が独占」して連続送信（空きが出るまで他は待機）</p>
+            </div>
+            <div class="timer-badge">
+                <span>経過時間:</span>
+                <span id="circuitTimer" class="val">0.0s</span>
+            </div>
+        </div>
+
+        <div class="canvas-box">
+            <canvas id="circuitCanvas"></canvas>
+        </div>
+
+        <div id="circuitNote" class="live-note">
+            <span>💡</span>
+            <span>「4台同時にデータ送信開始」を押すと、PC-1から順番に回線を専有して送信します。</span>
+        </div>
+
+        <div class="gauges-section">
+            <div class="gauges-header">
+                <span>各端末の送信状況（データ量: 100 MB ／ 回線最大: 100 Mbps）</span>
+                <span>通信速度 ｜ 完了率</span>
+            </div>
+            <div id="circuitGauges"></div>
+        </div>
+    </section>
+
+    <!-- 右パネル：パケット交換方式 -->
+    <section class="sim-panel packet-panel">
+        <div class="panel-header">
+            <div class="panel-title-wrap">
+                <h2>🔵 パケット交換方式（Packet Switching）</h2>
+                <p class="panel-subtitle">データを細かなパケットに分割し、1本の共有回線を「4台で譲り合って」同時送信</p>
+            </div>
+            <div class="timer-badge">
+                <span>経過時間:</span>
+                <span id="packetTimer" class="val">0.0s</span>
+            </div>
+        </div>
+
+        <div class="canvas-box">
+            <canvas id="packetCanvas"></canvas>
+        </div>
+
+        <div id="packetNote" class="live-note">
+            <span>💡</span>
+            <span>4台のパケットが1本の回線に交互に流し込まれ、全員が同時に受信を進めます。</span>
+        </div>
+
+        <div class="gauges-section">
+            <div class="gauges-header">
+                <span>各端末の送信状況（8パケット分割 ／ 共有回線: 100 Mbpsを分担）</span>
+                <span>通信速度 ｜ 完了率</span>
+            </div>
+            <div id="packetGauges"></div>
+        </div>
+    </section>
+
+</main>
+
+<!-- 観察ポイントまとめ -->
+<section class="summary-section">
+    <div class="summary-card">
+        <div class="summary-col">
+            <h3 style="color:#be123c;">🔴 回線交換方式のメリット・デメリット</h3>
+            <p>通信中は100 Mbpsの帯域を<strong>1組で独占</strong>できるため、一度つながれば高速で安定した通信が可能です。しかし、1本の回線を専有している間、他の端末（PC-2〜4）は<strong>「回線使用中（ビジー）」で速度 0 Mbps のまま待たされる</strong>ため、後の端末ほど完了が大きく遅れます。</p>
+        </div>
+        <div class="summary-col">
+            <h3 style="color:#0369a1;">🔵 パケット交換方式のメリット・デメリット</h3>
+            <p>データを小さなパケットに分割して時分割で送り合うため、<strong>4台すべてが待ち時間ゼロで同時に通信を開始</strong>できます。1台あたりの速度は共有台数に応じて分け合う（4台同時なら約25 Mbpsずつ）ため個別速度は下がりますが、全員が公平にリアルタイムでデータをやり取りできます。</p>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    // =========================================================
+    // 1. 共通定数・端末メタデータ
+    // =========================================================
+    const PC_LIST = [
+        { id: 0, name: 'PC-1', recvName: "PC-1'", color: '#2563eb', lightBg: '#dbeafe' },
+        { id: 1, name: 'PC-2', recvName: "PC-2'", color: '#059669', lightBg: '#d1fae5' },
+        { id: 2, name: 'PC-3', recvName: "PC-3'", color: '#d97706', lightBg: '#fef3c7' },
+        { id: 3, name: 'PC-4', recvName: "PC-4'", color: '#9333ea', lightBg: '#f3e8ff' }
+    ];
+
+    const TRUNK_CAPACITY_MBPS = 100; // 共有回線の最大通信速度 (100 Mbps)
+    const DATA_SIZE_MB = 100;        // 1台あたりの送信データ量 (100 MB)
+    const PACKETS_PER_PC = 8;        // パケット交換時の分割数
+
+    let simSpeed = 1.0;
+    const speedSlider = document.getElementById('speedSlider');
+    const speedLabel = document.getElementById('speedLabel');
+
+    speedSlider.addEventListener('input', (e) => {
+        simSpeed = parseFloat(e.target.value);
+        speedLabel.textContent = simSpeed.toFixed(2).replace(/\.00$/, '.0') + 'x';
+    });
+
+    // =========================================================
+    // 2. ゲージUIの生成と更新ヘルパー
+    // =========================================================
+    function buildGaugeRows(containerId, prefix) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        PC_LIST.forEach(pc => {
+            const row = document.createElement('div');
+            row.className = 'gauge-row';
+            row.innerHTML = `
+                <span class="pc-tag" style="background:${pc.color};">${pc.name}</span>
+                <span id="${prefix}-status-${pc.id}" class="status-pill st-idle">待機中</span>
+                <div class="progress-track">
+                    <div id="${prefix}-bar-${pc.id}" class="progress-fill" style="background:${pc.color};"></div>
+                </div>
+                <div class="metrics-box">
+                    <span id="${prefix}-speed-${pc.id}" class="speed-val zero">0 Mbps</span>
+                    <span id="${prefix}-pct-${pc.id}" class="pct-val">0%</span>
+                </div>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    buildGaugeRows('circuitGauges', 'cir');
+    buildGaugeRows('packetGauges', 'pkt');
+
+    function updateGaugeUI(prefix, pcId, statusType, statusText, pct, speedMbps) {
+        const stEl = document.getElementById(`${prefix}-status-${pcId}`);
+        const barEl = document.getElementById(`${prefix}-bar-${pcId}`);
+        const spdEl = document.getElementById(`${prefix}-speed-${pcId}`);
+        const pctEl = document.getElementById(`${prefix}-pct-${pcId}`);
+
+        stEl.className = `status-pill ${statusType}`;
+        stEl.textContent = statusText;
+        barEl.style.width = `${Math.min(100, Math.max(0, pct)).toFixed(1)}%`;
+
+        const roundedSpeed = Math.round(speedMbps);
+        spdEl.textContent = `${roundedSpeed} Mbps`;
+        spdEl.className = roundedSpeed > 0 ? 'speed-val' : 'speed-val zero';
+
+        pctEl.textContent = `${Math.floor(pct)}%`;
+    }
+
+    // =========================================================
+    // 3. 回線交換方式（Circuit Switching）状態とロジック
+    // =========================================================
+    const circuitCanvas = document.getElementById('circuitCanvas');
+    const cCtx = circuitCanvas.getContext('2d');
+    const circuitTimerEl = document.getElementById('circuitTimer');
+    const circuitNoteEl = document.getElementById('circuitNote').lastElementChild;
+
+    let circuitState = {
+        elapsed: 0,
+        running: false,
+        queue: [],          // 接続待ちのPC IDリスト
+        activePc: null,     // 現在回線を専有しているPC ID
+        phase: 'IDLE',      // 'IDLE' | 'HANDSHAKE' | 'TRANSFERRING'
+        handshakeProg: 0,   // 0..1 (送信元->中継A->中継B->受信先)
+        streamBlocks: [],   // 専有回線上を流れる連続データブロック { pos: 0..1 }
+        spawnTick: 0,
+        pcs: PC_LIST.map(() => ({
+            status: 'IDLE', // 'IDLE' | 'WAITING' | 'HANDSHAKE' | 'SENDING' | 'DONE'
+            progress: 0,    // 0..100 (%)
+            speed: 0        // Mbps
+        }))
+    };
+
+    function resetCircuit() {
+        circuitState = {
+            elapsed: 0,
+            running: false,
+            queue: [],
+            activePc: null,
+            phase: 'IDLE',
+            handshakeProg: 0,
+            streamBlocks: [],
+            spawnTick: 0,
+            pcs: PC_LIST.map(() => ({
+                status: 'IDLE',
+                progress: 0,
+                speed: 0
+            }))
+        };
+        circuitTimerEl.textContent = '0.0s';
+        circuitNoteEl.textContent = '「4台同時にデータ送信開始」を押すと、PC-1から順番に回線を専有して送信します。';
+        PC_LIST.forEach(pc => updateGaugeUI('cir', pc.id, 'st-idle', '待機中', 0, 0));
+    }
+
+    function enqueueCircuit(pcId) {
+        const pcObj = circuitState.pcs[pcId];
+        if (pcObj.status === 'HANDSHAKE' || pcObj.status === 'SENDING' || circuitState.queue.includes(pcId)) {
+            return;
+        }
+        // すでに完了していた場合はやり直し可能にする
+        pcObj.progress = 0;
+        pcObj.speed = 0;
+        pcObj.status = 'WAITING';
+        circuitState.queue.push(pcId);
+        circuitState.running = true;
+    }
+
+    function updateCircuit(dt) {
+        // 誰かが動作中または待ち行列にいる間はタイマー進行
+        const anyActive = circuitState.activePc !== null || circuitState.queue.length > 0;
+        if (anyActive) {
+            circuitState.elapsed += dt * simSpeed;
+            circuitTimerEl.textContent = circuitState.elapsed.toFixed(1) + 's';
+        }
+
+        // 回線が空いていればキューの先頭を取り出して専用接続開始
+        if (circuitState.activePc === null && circuitState.queue.length > 0) {
+            const nextId = circuitState.queue.shift();
+            circuitState.activePc = nextId;
+            circuitState.phase = 'HANDSHAKE';
+            circuitState.handshakeProg = 0;
+            circuitState.streamBlocks = [];
+            circuitState.spawnTick = 0;
+            circuitState.pcs[nextId].status = 'HANDSHAKE';
+            circuitState.pcs[nextId].speed = 0;
+
+            const waitingNames = circuitState.queue.map(id => PC_LIST[id].name).join(', ');
+            circuitNoteEl.textContent = waitingNames
+                ? `【接続確立中】${PC_LIST[nextId].name} が回線をロック中…（${waitingNames} は回線使用中のため待機）`
+                : `【接続確立中】${PC_LIST[nextId].name} の専用経路を確保しています…`;
+        }
+
+        if (circuitState.activePc !== null) {
+            const id = circuitState.activePc;
+            const pcObj = circuitState.pcs[id];
+
+            if (circuitState.phase === 'HANDSHAKE') {
+                // 接続確立フェーズ（約0.45秒）
+                circuitState.handshakeProg += (dt / 0.45) * simSpeed;
+                if (circuitState.handshakeProg >= 1) {
+                    circuitState.handshakeProg = 1;
+                    circuitState.phase = 'SENDING';
+                    pcObj.status = 'SENDING';
+                    pcObj.speed = TRUNK_CAPACITY_MBPS; // 100 Mbpsフル専有
+
+                    const waitingCount = circuitState.queue.length;
+                    circuitNoteEl.textContent = waitingCount > 0
+                        ? `【専有転送中】${PC_LIST[id].name} が100 Mbpsを独占して送信中！残り${waitingCount}台はビジー待機中。`
+                        : `【専有転送中】${PC_LIST[id].name} が100 Mbpsを独占して高速送信中！`;
+                }
+            } else if (circuitState.phase === 'SENDING') {
+                // 100 Mbps専有で100 MBを送信（基本2.2秒で1台完了するテンポ）
+                const baseDuration = 2.2;
+                pcObj.progress += (100 / baseDuration) * dt * simSpeed;
+                pcObj.speed = TRUNK_CAPACITY_MBPS;
+
+                // 連続データブロックのアニメーション生成
+                circuitState.spawnTick += dt * simSpeed;
+                if (circuitState.spawnTick >= 0.14) {
+                    circuitState.spawnTick = 0;
+                    circuitState.streamBlocks.push({ pos: 0 });
+                }
+                for (let i = circuitState.streamBlocks.length - 1; i >= 0; i--) {
+                    circuitState.streamBlocks[i].pos += 1.45 * dt * simSpeed;
+                    if (circuitState.streamBlocks[i].pos > 1) {
+                        circuitState.streamBlocks.splice(i, 1);
+                    }
+                }
+
+                if (pcObj.progress >= 100) {
+                    pcObj.progress = 100;
+                    pcObj.status = 'DONE';
+                    pcObj.speed = 0;
+                    circuitState.activePc = null;
+                    circuitState.phase = 'IDLE';
+                    circuitState.streamBlocks = [];
+
+                    if (circuitState.queue.length === 0) {
+                        circuitNoteEl.textContent = `【全送信完了】合計 ${circuitState.elapsed.toFixed(1)}秒 で全端末の回線交換通信が完了しました。`;
+                    }
+                }
+            }
+        }
+
+        // ゲージUIへ反映
+        circuitState.pcs.forEach((p, idx) => {
+            if (p.status === 'IDLE') {
+                updateGaugeUI('cir', idx, 'st-idle', '待機中', 0, 0);
+            } else if (p.status === 'WAITING') {
+                updateGaugeUI('cir', idx, 'st-waiting', '回線待ち(ビジー)', p.progress, 0);
+            } else if (p.status === 'HANDSHAKE') {
+                updateGaugeUI('cir', idx, 'st-handshake', '経路確保中...', p.progress, 0);
+            } else if (p.status === 'SENDING') {
+                updateGaugeUI('cir', idx, 'st-sending', '専有通信中', p.progress, p.speed);
+            } else if (p.status === 'DONE') {
+                updateGaugeUI('cir', idx, 'st-done', '送信完了', 100, 0);
+            }
+        });
+    }
+
+    // =========================================================
+    // 4. パケット交換方式（Packet Switching）状態とロジック
+    // =========================================================
+    const packetCanvas = document.getElementById('packetCanvas');
+    const pCtx = packetCanvas.getContext('2d');
+    const packetTimerEl = document.getElementById('packetTimer');
+    const packetNoteEl = document.getElementById('packetNote').lastElementChild;
+
+    let packetState = {
+        elapsed: 0,
+        packets: [], // { pcId, seq, pos: 0..1, state: 'QUEUED'|'MOVING'|'DONE' }
+        rrCursor: 0, // ラウンドロビン送出用カーソル
+        emitTimer: 0,
+        pcs: PC_LIST.map(() => ({
+            status: 'IDLE',   // 'IDLE' | 'SENDING' | 'DONE'
+            queuedCount: 0,
+            arrivedCount: 0,
+            progress: 0,
+            speed: 0
+        }))
+    };
+
+    function resetPacket() {
+        packetState = {
+            elapsed: 0,
+            packets: [],
+            rrCursor: 0,
+            emitTimer: 0,
+            pcs: PC_LIST.map(() => ({
+                status: 'IDLE',
+                queuedCount: 0,
+                arrivedCount: 0,
+                progress: 0,
+                speed: 0
+            }))
+        };
+        packetTimerEl.textContent = '0.0s';
+        packetNoteEl.textContent = '4台のパケットが1本の回線に交互に流し込まれ、全員が同時に受信を進めます。';
+        PC_LIST.forEach(pc => updateGaugeUI('pkt', pc.id, 'st-idle', '待機中', 0, 0));
+    }
+
+    function enqueuePacket(pcId) {
+        const pcObj = packetState.pcs[pcId];
+        if (pcObj.status === 'SENDING') return;
+
+        pcObj.status = 'SENDING';
+        pcObj.queuedCount = PACKETS_PER_PC;
+        pcObj.arrivedCount = 0;
+        pcObj.progress = 0;
+        pcObj.speed = 0;
+
+        // 既存の未完了パケットがあれば掃除して新規に8パケット積む
+        packetState.packets = packetState.packets.filter(pkt => pkt.pcId !== pcId);
+        for (let s = 1; s <= PACKETS_PER_PC; s++) {
+            packetState.packets.push({
+                pcId: pcId,
+                seq: s,
+                pos: 0,
+                state: 'QUEUED'
+            });
+        }
+    }
+
+    function updatePacket(dt) {
+        const activePcIds = packetState.pcs
+            .map((p, idx) => (p.status === 'SENDING' ? idx : -1))
+            .filter(idx => idx !== -1);
+
+        if (activePcIds.length > 0) {
+            packetState.elapsed += dt * simSpeed;
+            packetTimerEl.textContent = packetState.elapsed.toFixed(1) + 's';
+
+            // 共有回線 100 Mbps をアクティブな送信端末数で公平に時分割シェア
+            const sharedSpeedPerPc = TRUNK_CAPACITY_MBPS / activePcIds.length;
+            activePcIds.forEach(id => {
+                packetState.pcs[id].speed = sharedSpeedPerPc;
+            });
+
+            if (activePcIds.length > 1) {
+                packetNoteEl.textContent = `【時分割共有中】${activePcIds.length}台が1本の回線を交互にシェア中（1台あたり約 ${Math.round(sharedSpeedPerPc)} Mbps）。`;
+            } else {
+                const onlyId = activePcIds[0];
+                packetNoteEl.textContent = `【パケット転送中】${PC_LIST[onlyId].name} の分割パケットが連続転送中（${TRUNK_CAPACITY_MBPS} Mbps）。`;
+            }
+        }
+
+        // ラウンドロビンで各PCの待機パケットを1つずつ交互に共有回線へ送り出す
+        // 1本の物理回線のシリアル送信レート（全体で100 Mbps相当 = 4台×8パケット=32パケットを約8.8秒で送出）
+        const emitInterval = 0.23;
+        packetState.emitTimer += dt * simSpeed;
+        while (packetState.emitTimer >= emitInterval) {
+            packetState.emitTimer -= emitInterval;
+
+            // 次の送出対象PCを探す
+            let emitted = false;
+            for (let attempt = 0; attempt < 4; attempt++) {
+                const targetPc = (packetState.rrCursor + attempt) % 4;
+                const nextPkt = packetState.packets.find(p => p.pcId === targetPc && p.state === 'QUEUED');
+                if (nextPkt) {
+                    nextPkt.state = 'MOVING';
+                    nextPkt.pos = 0;
+                    packetState.rrCursor = (targetPc + 1) % 4;
+                    emitted = true;
+                    break;
+                }
+            }
+            if (!emitted) break;
+        }
+
+        // 移動中パケットの進行処理
+        const packetTravelSpeed = 0.85; // 経路端から端まで約1.17秒
+        for (let i = packetState.packets.length - 1; i >= 0; i--) {
+            const pkt = packetState.packets[i];
+            if (pkt.state === 'MOVING') {
+                pkt.pos += packetTravelSpeed * dt * simSpeed;
+                if (pkt.pos >= 1) {
+                    pkt.state = 'DONE';
+                    const pcObj = packetState.pcs[pkt.pcId];
+                    pcObj.arrivedCount++;
+                    pcObj.progress = (pcObj.arrivedCount / PACKETS_PER_PC) * 100;
+
+                    if (pcObj.arrivedCount >= PACKETS_PER_PC) {
+                        pcObj.progress = 100;
+                        pcObj.status = 'DONE';
+                        pcObj.speed = 0;
+                    }
+                    packetState.packets.splice(i, 1);
+                }
+            }
+        }
+
+        // すべて完了したか判定
+        const stillWorking = packetState.pcs.some(p => p.status === 'SENDING');
+        const anyDone = packetState.pcs.some(p => p.status === 'DONE');
+        if (!stillWorking && anyDone && packetState.elapsed > 0) {
+            packetNoteEl.textContent = `【全パケット到着・復元完了】合計 ${packetState.elapsed.toFixed(1)}秒 で全端末のデータ復元が完了しました！`;
+        }
+
+        // ゲージUIへ反映
+        packetState.pcs.forEach((p, idx) => {
+            if (p.status === 'IDLE') {
+                updateGaugeUI('pkt', idx, 'st-idle', '待機中', 0, 0);
+            } else if (p.status === 'SENDING') {
+                updateGaugeUI('pkt', idx, 'st-sending', `共有通信 (${p.arrivedCount}/${PACKETS_PER_PC})`, p.progress, p.speed);
+            } else if (p.status === 'DONE') {
+                updateGaugeUI('pkt', idx, 'st-done', '復元完了', 100, 0);
+            }
+        });
+    }
+
+    // =========================================================
+    // 5. 共通トポロジー描画（左4台 -> 中継A ==[1本の共有回線]== 中継B -> 右4台）
+    // =========================================================
+    function getLayout(w, h) {
+        const ySlots = [0.16, 0.39, 0.61, 0.84];
+        const senders = ySlots.map((yr, i) => ({
+            id: i,
+            x: w * 0.11,
+            y: h * yr,
+            label: PC_LIST[i].name,
+            color: PC_LIST[i].color
+        }));
+        const receivers = ySlots.map((yr, i) => ({
+            id: i,
+            x: w * 0.89,
+            y: h * yr,
+            label: PC_LIST[i].recvName,
+            color: PC_LIST[i].color
+        }));
+        const relayA = { x: w * 0.34, y: h * 0.50, label: '中継局A' };
+        const relayB = { x: w * 0.66, y: h * 0.50, label: '中継局B' };
+        return { senders, receivers, relayA, relayB };
+    }
+
+    // 経路（送信元 -> 中継局A -> 中継局B -> 受信先）上の補間座標を返す (t: 0..1)
+    function getPointOnPath(layout, pcId, t) {
+        const s = layout.senders[pcId];
+        const a = layout.relayA;
+        const b = layout.relayB;
+        const r = layout.receivers[pcId];
+
+        // 区間比率: 支線1 (0.0〜0.28), 共有幹線 (0.28〜0.72), 支線2 (0.72〜1.0)
+        if (t <= 0.28) {
+            const u = t / 0.28;
+            return { x: s.x + (a.x - s.x) * u, y: s.y + (a.y - s.y) * u };
+        } else if (t <= 0.72) {
+            const u = (t - 0.28) / 0.44;
+            return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+        } else {
+            const u = (t - 0.72) / 0.28;
+            return { x: b.x + (r.x - b.x) * u, y: b.y + (r.y - b.y) * u };
+        }
+    }
+
+    function drawBaseTopology(ctx, w, h, mode) {
+        ctx.clearRect(0, 0, w, h);
+
+        // 背景グリッド
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 28) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 28) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        const layout = getLayout(w, h);
+        const { senders, receivers, relayA, relayB } = layout;
+
+        // 支線（各PCと中継局を結ぶ線）
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        senders.forEach(s => {
+            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(relayA.x, relayA.y); ctx.stroke();
+        });
+        receivers.forEach(r => {
+            ctx.beginPath(); ctx.moveTo(relayB.x, relayB.y); ctx.lineTo(r.x, r.y); ctx.stroke();
+        });
+
+        // 1本の共有幹線（ボトルネック回線）
+        ctx.beginPath();
+        ctx.moveTo(relayA.x, relayA.y);
+        ctx.lineTo(relayB.x, relayB.y);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // 共有回線ラベル
+        const midX = (relayA.x + relayB.x) / 2;
+        const midY = relayA.y - 22;
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('1本の共有回線 (100 Mbps)', midX, midY);
+
+        return layout;
+    }
+
+    function drawNodesOnTop(ctx, layout, mode) {
+        const { senders, receivers, relayA, relayB } = layout;
+
+        // 中継局A・B
+        [relayA, relayB].forEach(rel => {
+            const rw = 46, rh = 46;
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            roundRect(ctx, rel.x - rw / 2, rel.y - rh / 2, rw, rh, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(rel.label, rel.x, rel.y - 5);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '9px sans-serif';
+            ctx.fillText(mode === 'circuit' ? '交換機' : 'ルーター', rel.x, rel.y + 8);
+        });
+
+        // 送信元PC-1..4
+        senders.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, 18, 0, Math.PI * 2);
+            ctx.fillStyle = s.color;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(s.label, s.x, s.y);
+        });
+
+        // 受信先PC-1'..4'
+        receivers.forEach(r => {
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 18, 0, Math.PI * 2);
+            ctx.fillStyle = r.color;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(r.label, r.x, r.y);
+        });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    function renderCircuitCanvas() {
+        const w = circuitCanvas.width;
+        const h = circuitCanvas.height;
+        const layout = drawBaseTopology(cCtx, w, h, 'circuit');
+
+        // 専有中の回線ハイライト描画
+        if (circuitState.activePc !== null) {
+            const id = circuitState.activePc;
+            const pcMeta = PC_LIST[id];
+            const prog = circuitState.phase === 'HANDSHAKE' ? circuitState.handshakeProg : 1;
+
+            const steps = 40;
+            const maxStep = Math.floor(steps * prog);
+            if (maxStep > 0) {
+                // 光彩
+                cCtx.beginPath();
+                for (let i = 0; i <= maxStep; i++) {
+                    const pt = getPointOnPath(layout, id, i / steps);
+                    if (i === 0) cCtx.moveTo(pt.x, pt.y);
+                    else cCtx.lineTo(pt.x, pt.y);
+                }
+                cCtx.strokeStyle = pcMeta.color + '55';
+                cCtx.lineWidth = 16;
+                cCtx.lineCap = 'round';
+                cCtx.lineJoin = 'round';
+                cCtx.stroke();
+
+                // 専用回線の芯線
+                cCtx.beginPath();
+                for (let i = 0; i <= maxStep; i++) {
+                    const pt = getPointOnPath(layout, id, i / steps);
+                    if (i === 0) cCtx.moveTo(pt.x, pt.y);
+                    else cCtx.lineTo(pt.x, pt.y);
+                }
+                cCtx.strokeStyle = pcMeta.color;
+                cCtx.lineWidth = 6;
+                cCtx.stroke();
+            }
+
+            // ハンドシェイク先端パルス
+            if (circuitState.phase === 'HANDSHAKE') {
+                const head = getPointOnPath(layout, id, prog);
+                cCtx.beginPath();
+                cCtx.arc(head.x, head.y, 7, 0, Math.PI * 2);
+                cCtx.fillStyle = '#fde047';
+                cCtx.fill();
+            }
+
+            // 専有バッジ表示（共有回線の中央下）
+            const midX = (layout.relayA.x + layout.relayB.x) / 2;
+            const midY = layout.relayA.y + 24;
+            cCtx.fillStyle = pcMeta.color;
+            roundRect(cCtx, midX - 56, midY - 10, 112, 20, 6);
+            cCtx.fill();
+            cCtx.fillStyle = '#ffffff';
+            cCtx.font = 'bold 10px sans-serif';
+            cCtx.textAlign = 'center';
+            cCtx.textBaseline = 'middle';
+            cCtx.fillText(`🔒 ${pcMeta.name} が専有中`, midX, midY);
+
+            // 連続データブロック描画
+            circuitState.streamBlocks.forEach(blk => {
+                const pt = getPointOnPath(layout, id, blk.pos);
+                cCtx.fillStyle = '#ffffff';
+                roundRect(cCtx, pt.x - 10, pt.y - 7, 20, 14, 4);
+                cCtx.fill();
+                cCtx.strokeStyle = pcMeta.color;
+                cCtx.lineWidth = 2;
+                cCtx.stroke();
+            });
+        }
+
+        // 待機中（ビジー）端末のアイコン表示
+        circuitState.pcs.forEach((p, idx) => {
+            if (p.status === 'WAITING') {
+                const s = layout.senders[idx];
+                cCtx.fillStyle = '#e11d48';
+                roundRect(cCtx, s.x + 22, s.y - 10, 54, 20, 5);
+                cCtx.fill();
+                cCtx.fillStyle = '#ffffff';
+                cCtx.font = 'bold 9px sans-serif';
+                cCtx.textAlign = 'center';
+                cCtx.textBaseline = 'middle';
+                cCtx.fillText('待機(ビジー)', s.x + 49, s.y);
+            }
+        });
+
+        drawNodesOnTop(cCtx, layout, 'circuit');
+    }
+
+    function renderPacketCanvas() {
+        const w = packetCanvas.width;
+        const h = packetCanvas.height;
+        const layout = drawBaseTopology(pCtx, w, h, 'packet');
+
+        // 共有回線が複数台でシェアされている場合ラベル表示
+        const activeCount = packetState.pcs.filter(p => p.status === 'SENDING').length;
+        if (activeCount > 0) {
+            const midX = (layout.relayA.x + layout.relayB.x) / 2;
+            const midY = layout.relayA.y + 24;
+            pCtx.fillStyle = '#0284c7';
+            roundRect(pCtx, midX - 64, midY - 10, 128, 20, 6);
+            pCtx.fill();
+            pCtx.fillStyle = '#ffffff';
+            pCtx.font = 'bold 10px sans-serif';
+            pCtx.textAlign = 'center';
+            pCtx.textBaseline = 'middle';
+            pCtx.fillText(`🔀 ${activeCount}台で時分割共有中`, midX, midY);
+        }
+
+        // 各PCの待機パケット数バッジ（送信元PCの横）
+        packetState.pcs.forEach((p, idx) => {
+            const queued = packetState.packets.filter(pkt => pkt.pcId === idx && pkt.state === 'QUEUED').length;
+            if (queued > 0) {
+                const s = layout.senders[idx];
+                pCtx.fillStyle = '#334155';
+                roundRect(pCtx, s.x + 22, s.y - 9, 44, 18, 5);
+                pCtx.fill();
+                pCtx.fillStyle = '#e2e8f0';
+                pCtx.font = 'bold 9px sans-serif';
+                pCtx.textAlign = 'center';
+                pCtx.textBaseline = 'middle';
+                pCtx.fillText(`残${queued}個`, s.x + 44, s.y);
+            }
+        });
+
+        // 移動中のパケット描画（PCごとに色分け＋番号表示）
+        packetState.packets.forEach(pkt => {
+            if (pkt.state !== 'MOVING') return;
+            const pt = getPointOnPath(layout, pkt.pcId, pkt.pos);
+            const pcMeta = PC_LIST[pkt.pcId];
+
+            pCtx.fillStyle = pcMeta.color;
+            roundRect(pCtx, pt.x - 13, pt.y - 9, 26, 18, 5);
+            pCtx.fill();
+            pCtx.strokeStyle = '#ffffff';
+            pCtx.lineWidth = 1.5;
+            pCtx.stroke();
+
+            pCtx.fillStyle = '#ffffff';
+            pCtx.font = 'bold 9px sans-serif';
+            pCtx.textAlign = 'center';
+            pCtx.textBaseline = 'middle';
+            pCtx.fillText(`${pkt.pcId + 1}-${pkt.seq}`, pt.x, pt.y);
+        });
+
+        drawNodesOnTop(pCtx, layout, 'packet');
+    }
+
+    // =========================================================
+    // 6. ボタンイベント・リサイズ・メインループ
+    // =========================================================
+    document.getElementById('btnSendAll').addEventListener('click', () => {
+        resetCircuit();
+        resetPacket();
+        for (let i = 0; i < 4; i++) {
+            enqueueCircuit(i);
+            enqueuePacket(i);
+        }
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+        resetCircuit();
+        resetPacket();
+    });
+
+    document.querySelectorAll('.btn-mini').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const pcId = parseInt(btn.getAttribute('data-pc'), 10);
+            enqueueCircuit(pcId);
+            enqueuePacket(pcId);
+        });
+    });
+
+    function resizeCanvases() {
+        [circuitCanvas, packetCanvas].forEach(cv => {
+            const rect = cv.parentElement.getBoundingClientRect();
+            cv.width = rect.width;
+            cv.height = rect.height;
+        });
+    }
+
+    let lastTime = performance.now();
+    function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateCircuit(dt);
+        updatePacket(dt);
+
+        renderCircuitCanvas();
+        renderPacketCanvas();
+
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    window.onload = function () {
+        resizeCanvases();
+        resetCircuit();
+        resetPacket();
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+    };
+})();
+</script>
+</body>
+</html>
