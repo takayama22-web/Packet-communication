@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【情報I】画像のデジタル化 ＆ 光の三原色（RGB）シミュレーター</title>
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --border-color: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding-bottom: 2.5rem;
+        }
+
+        /* ヘッダー */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 0.9rem 1.25rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge-tag {
+            display: inline-block;
+            background-color: #38bdf8;
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.15rem 0.65rem;
+            border-radius: 999px;
+            margin-bottom: 0.2rem;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .header-sub {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+
+        /* モード切替タブ */
+        .mode-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 0.3rem;
+            border-radius: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 0.48rem 0.9rem;
+            border-radius: 0.55rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn.active {
+            background: #38bdf8;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(56, 189, 248, 0.35);
+        }
+
+        /* コンテナ */
+        .main-wrap {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .panel-card {
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: 1.1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        }
+
+        .dark-stage {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 1.35rem 1.25rem;
+        }
+
+        /* -------------------------------------------------------
+           タブ1：デジタル化の流れ（標本化 → 量子化 → 符号化）
+        ------------------------------------------------------- */
+        .controls-strip {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.9rem;
+            padding: 0.9rem 1.1rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (max-width: 900px) {
+            .controls-strip {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .ctrl-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 0.7rem 0.9rem;
+        }
+
+        .ctrl-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            font-weight: 800;
+            margin-bottom: 0.45rem;
+        }
+
+        .ctrl-badge {
+            padding: 0.1rem 0.55rem;
+            border-radius: 0.4rem;
+            font-family: monospace;
+            font-size: 0.82rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        .ctrl-note {
+            font-size: 0.74rem;
+            color: #94a3b8;
+            margin-top: 0.35rem;
+        }
+
+        /* パイプライン4段階表示 */
+        .pipeline-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr auto 1.15fr;
+            gap: 0.65rem;
+            align-items: stretch;
+        }
+
+        @media (max-width: 1120px) {
+            .pipeline-grid {
+                grid-template-columns: 1fr;
+            }
+            .pipe-arrow {
+                transform: rotate(90deg);
+                margin: 0.25rem auto;
+            }
+        }
+
+        .pipe-step {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 0.95rem;
+            padding: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .pipe-step.s1 { border-top: 5px solid #38bdf8; }
+        .pipe-step.s2 { border-top: 5px solid #fbbf24; }
+        .pipe-step.s3 { border-top: 5px solid #34d399; }
+
+        .step-num {
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            margin-bottom: 0.35rem;
+        }
+
+        .pipe-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            margin-bottom: 0.2rem;
+        }
+
+        .pipe-desc {
+            font-size: 0.75rem;
+            color: #cbd5e1;
+            margin-bottom: 0.65rem;
+            min-height: 2.2rem;
+        }
+
+        canvas.stage-canvas {
+            width: 100%;
+            max-width: 230px;
+            aspect-ratio: 1 / 1;
+            background: #020617;
+            border: 1px solid #475569;
+            border-radius: 0.6rem;
+            image-rendering: pixelated;
+        }
+
+        .pipe-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #64748b;
+        }
+
+        /* 符号化ビット列ボックス */
+        .bits-stream-box {
+            width: 100%;
+            flex: 1;
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 0.6rem;
+            padding: 0.6rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+            color: #6ee7b7;
+            text-align: left;
+            overflow-y: auto;
+            max-height: 230px;
+            word-break: break-all;
+            line-height: 1.55;
+        }
+
+        /* データ量計算バー */
+        .data-size-bar {
+            margin-top: 1.15rem;
+            background: #1e293b;
+            border: 1px solid #38bdf8;
+            border-radius: 0.85rem;
+            padding: 0.8rem 1.1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .formula-text {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #fde047;
+        }
+
+        /* -------------------------------------------------------
+           タブ2：光の三原色（RGB）と24ビットフルカラー
+        ------------------------------------------------------- */
+        .rgb-layout {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 1.25rem;
+            align-items: stretch;
+        }
+
+        @media (max-width: 920px) {
+            .rgb-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .rgb-sliders-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.95rem;
+            padding: 1.1rem;
+        }
+
+        .rgb-row {
+            margin-bottom: 1rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 0.75rem 0.9rem;
+        }
+
+        .rgb-row-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.4rem;
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        .rgb-bits-pill {
+            font-family: monospace;
+            font-size: 0.85rem;
+            background: #1e293b;
+            padding: 0.15rem 0.55rem;
+            border-radius: 0.4rem;
+            border: 1px solid #475569;
+        }
+
+        .preset-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.6rem;
+        }
+
+        .preset-btn {
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 0.35rem 0.7rem;
+            border-radius: 0.55rem;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: #38bdf8;
+        }
+
+        .rgb-visual-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.95rem;
+            padding: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .visual-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
+        }
+
+        .subpixel-box, .mixed-color-box {
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 0.85rem;
+            padding: 0.8rem;
+            text-align: center;
+        }
+
+        .subpixel-leds {
+            display: flex;
+            justify-content: center;
+            gap: 0.45rem;
+            height: 110px;
+            margin: 0.6rem auto;
+            padding: 0.4rem;
+            background: #0f172a;
+            border-radius: 0.6rem;
+            border: 1px solid #334155;
+            max-width: 150px;
+        }
+
+        .led-bar {
+            flex: 1;
+            border-radius: 0.35rem;
+            transition: background-color 0.08s linear, box-shadow 0.08s linear;
+        }
+
+        .result-swatch {
+            width: 110px;
+            height: 110px;
+            margin: 0.6rem auto;
+            border-radius: 0.85rem;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .hex-24bit-box {
+            background: #0f172a;
+            border: 1px solid #38bdf8;
+            border-radius: 0.8rem;
+            padding: 0.75rem 0.95rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        /* -------------------------------------------------------
+           タブ3：ドット絵お絵かき ＆ 0/1符号化体験
+        ------------------------------------------------------- */
+        .pixel-art-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .pixel-art-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .grid-editor {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            max-width: 340px;
+            margin: 0.75rem auto;
+            background: #334155;
+            padding: 6px;
+            border-radius: 0.75rem;
+        }
+
+        .px-cell {
+            aspect-ratio: 1 / 1;
+            background: #0f172a;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.08s ease;
+        }
+
+        .px-cell.active {
+            background: #38bdf8;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+        }
+
+        .px-cell:hover {
+            transform: scale(1.06);
+        }
+
+        .binary-matrix {
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 0.8rem;
+            padding: 0.85rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        /* 下部解説バナー */
+        .explain-banner {
+            padding: 0.85rem 1.2rem;
+            background: #eff6ff;
+            border-top: 1px solid #bfdbfe;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #1e3a8a;
+        }
+
+        /* 学習ポイントフッター */
+        .summary-section {
+            max-width: 1360px;
+            margin: 1.1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.1rem;
+        }
+
+        @media (max-width: 900px) {
+            .summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .summary-col h3 {
+            font-size: 0.92rem;
+            font-weight: 800;
+            margin-bottom: 0.3rem;
+            color: #0f172a;
+        }
+
+        .summary-col p {
+            font-size: 0.82rem;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <span class="badge-tag">高校「情報I」情報のデジタル化（画像と色）</span>
+            <h1>画像のデジタル化 ＆ 光の三原色（RGB）シミュレーター</h1>
+            <p class="header-sub">連続的な画像を「標本化・量子化・符号化」して0と1にする流れと、RGB（24ビット）の色表現を可視化します。</p>
+        </div>
+
+        <div class="mode-tabs">
+            <button id="tabPipeline" class="tab-btn active" type="button">1. デジタル化の流れ（標本化→量子化→符号化）</button>
+            <button id="tabRgb" class="tab-btn" type="button">2. 光の三原色（RGB・24ビットフルカラー）</button>
+            <button id="tabDot" class="tab-btn" type="button">3. ドット絵お絵かき ＆ 0/1符号化</button>
+        </div>
+    </div>
+</header>
+
+<main class="main-wrap">
+    <div class="panel-card">
+
+        <!-- =======================================================
+             モード1：標本化 → 量子化 → 符号化 パイプライン
+        ======================================================= -->
+        <div id="stagePipeline" class="dark-stage">
+            <div class="controls-strip">
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span style="color:#38bdf8;">① 標本化（解像度・マス目の数）</span>
+                        <span id="resLabel" class="ctrl-badge" style="background:#0284c7; color:#fff;">8 × 8 画素</span>
+                    </div>
+                    <input type="range" id="resSlider" min="0" max="3" step="1" value="1">
+                    <div class="ctrl-note">マス目を細かくするほど、輪郭が滑らかになります（4×4 〜 32×32）。</div>
+                </div>
+
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span style="color:#fbbf24;">② 量子化（階調数・1画素のビット数）</span>
+                        <span id="quantLabel" class="ctrl-badge" style="background:#d97706; color:#fff;">4階調 (2bit)</span>
+                    </div>
+                    <input type="range" id="quantSlider" min="0" max="3" step="1" value="1">
+                    <div class="ctrl-note">ビット数を増やすほど、濃淡（グラデーション）が自然になります。</div>
+                </div>
+
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span style="color:#34d399;">🖼️ サンプル画像（アナログ元データ）</span>
+                    </div>
+                    <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.2rem;">
+                        <button class="preset-btn" data-img="grad" type="button" style="border-color:#38bdf8;">グラデーション＋円</button>
+                        <button class="preset-btn" data-img="sunset" type="button">夕日と山</button>
+                        <button class="preset-btn" data-img="letter" type="button">文字「A」</button>
+                    </div>
+                    <div class="ctrl-note">元画像を切り替えて、粗さや階調変化の違いを比較できます。</div>
+                </div>
+            </div>
+
+            <div class="pipeline-grid">
+                <!-- 元画像 -->
+                <div class="pipe-step">
+                    <span class="step-num" style="background:#334155; color:#e2e8f0;">元のアナログ画像</span>
+                    <div class="pipe-title">連続的な光と濃淡</div>
+                    <div class="pipe-desc">境界も濃淡もなめらかに連続している状態</div>
+                    <canvas id="cvAnalog" class="stage-canvas" width="160" height="160"></canvas>
+                </div>
+
+                <div class="pipe-arrow">➡</div>
+
+                <!-- ステップ1：標本化 -->
+                <div class="pipe-step s1">
+                    <span class="step-num" style="background:#0284c7; color:#fff;">STEP 1：標本化</span>
+                    <div class="pipe-title">マス目（画素）に区切る</div>
+                    <div class="pipe-desc">一定間隔の格子（ピクセル）に分割して代表値をとる</div>
+                    <canvas id="cvSample" class="stage-canvas" width="160" height="160"></canvas>
+                </div>
+
+                <div class="pipe-arrow">➡</div>
+
+                <!-- ステップ2：量子化 -->
+                <div class="pipe-step s2">
+                    <span class="step-num" style="background:#d97706; color:#fff;">STEP 2：量子化</span>
+                    <div class="pipe-title">決まった段階の数値に丸める</div>
+                    <div class="pipe-desc">連続的な明るさを、2段階・4段階などの整数値に当てはめる</div>
+                    <canvas id="cvQuant" class="stage-canvas" width="160" height="160"></canvas>
+                </div>
+
+                <div class="pipe-arrow">➡</div>
+
+                <!-- ステップ3：符号化 -->
+                <div class="pipe-step s3">
+                    <span class="step-num" style="background:#059669; color:#fff;">STEP 3：符号化</span>
+                    <div class="pipe-title">0 と 1 のビット列に変換</div>
+                    <div class="pipe-desc">量子化した数値を2進数に変換して記録する</div>
+                    <div id="bitsStreamBox" class="bits-stream-box"></div>
+                </div>
+            </div>
+
+            <div class="data-size-bar">
+                <div>
+                    <span style="font-size:0.82rem; color:#cbd5e1; font-weight:700;">📐 非圧縮画像のデータ量計算：</span>
+                    <span id="sizeFormula" class="formula-text">8 × 8 画素 × 2 bit = 128 bit（16 Byte）</span>
+                </div>
+                <div style="font-size:0.8rem; color:#94a3b8;">
+                    ※ 1 Byte（バイト）＝ 8 bit（ビット）
+                </div>
+            </div>
+        </div>
+
+        <!-- =======================================================
+             モード2：光の三原色（RGB）と24ビットフルカラー
+        ======================================================= -->
+        <div id="stageRgb" class="dark-stage" style="display:none;">
+            <div class="rgb-layout">
+                <div class="rgb-sliders-card">
+                    <h3 style="font-size:1rem; margin-bottom:0.75rem; color:#38bdf8;">💡 R（赤）・G（緑）・B（青）の光の強さを調整（各 0〜255 / 8ビット）</h3>
+
+                    <!-- Red -->
+                    <div class="rgb-row" style="border-left:5px solid #ef4444;">
+                        <div class="rgb-row-head">
+                            <span style="color:#f87171;">R（赤 / Red）: <span id="rDecVal">255</span></span>
+                            <span id="rBinVal" class="rgb-bits-pill" style="color:#fca5a5;">11111111 (FF)</span>
+                        </div>
+                        <input type="range" id="rSlider" min="0" max="255" value="255" style="accent-color:#ef4444;">
+                    </div>
+
+                    <!-- Green -->
+                    <div class="rgb-row" style="border-left:5px solid #22c55e;">
+                        <div class="rgb-row-head">
+                            <span style="color:#4ade80;">G（緑 / Green）: <span id="gDecVal">128</span></span>
+                            <span id="gBinVal" class="rgb-bits-pill" style="color:#86efac;">10000000 (80)</span>
+                        </div>
+                        <input type="range" id="gSlider" min="0" max="255" value="128" style="accent-color:#22c55e;">
+                    </div>
+
+                    <!-- Blue -->
+                    <div class="rgb-row" style="border-left:5px solid #3b82f6;">
+                        <div class="rgb-row-head">
+                            <span style="color:#60a5fa;">B（青 / Blue）: <span id="bDecVal">0</span></span>
+                            <span id="bBinVal" class="rgb-bits-pill" style="color:#93c5fd;">00000000 (00)</span>
+                        </div>
+                        <input type="range" id="bSlider" min="0" max="255" value="0" style="accent-color:#3b82f6;">
+                    </div>
+
+                    <div style="font-size:0.8rem; color:#cbd5e1; margin-top:0.5rem;">🎨 加法混色の実験プリセット（クリックで再現）：</div>
+                    <div class="preset-btns">
+                        <button class="preset-btn" onclick="setRgbPreset(255,255,0)" type="button">🟡 黄色 (R+G)</button>
+                        <button class="preset-btn" onclick="setRgbPreset(0,255,255)" type="button">🩵 シアン (G+B)</button>
+                        <button class="preset-btn" onclick="setRgbPreset(255,0,255)" type="button">🩷 マゼンタ (R+B)</button>
+                        <button class="preset-btn" onclick="setRgbPreset(255,255,255)" type="button">⬜ 白 (全点灯)</button>
+                        <button class="preset-btn" onclick="setRgbPreset(0,0,0)" type="button">⬛ 黒 (全消灯)</button>
+                        <button class="preset-btn" onclick="setRgbPreset(56,189,248)" type="button">💎 水色</button>
+                    </div>
+                </div>
+
+                <div class="rgb-visual-card">
+                    <div class="visual-pair">
+                        <div class="subpixel-box">
+                            <div style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">🔬 画面1画素の拡大図</div>
+                            <div style="font-size:0.72rem; color:#94a3b8;">R・G・Bの3つの発光素子</div>
+                            <div class="subpixel-leds">
+                                <div id="ledR" class="led-bar"></div>
+                                <div id="ledG" class="led-bar"></div>
+                                <div id="ledB" class="led-bar"></div>
+                            </div>
+                            <div style="font-size:0.72rem; color:#94a3b8;">離れて見ると光が混ざります</div>
+                        </div>
+
+                        <div class="mixed-color-box">
+                            <div style="font-size:0.8rem; font-weight:800; color:#cbd5e1;">👁️ 人間の目に見える色</div>
+                            <div style="font-size:0.72rem; color:#94a3b8;">光の三原色（加法混色）</div>
+                            <div id="resultSwatch" class="result-swatch"></div>
+                            <div id="hexCodeText" style="font-family:monospace; font-size:1.05rem; font-weight:900; color:#fde047;">#FF8000</div>
+                        </div>
+                    </div>
+
+                    <div class="hex-24bit-box">
+                        <div style="font-size:0.78rem; color:#38bdf8; font-weight:800; margin-bottom:0.35rem;">
+                            💾 24ビットフルカラー（8bit × 3色 ＝ 約1,677万色）の2進数データ：
+                        </div>
+                        <div id="full24BitsText" style="font-size:0.88rem; color:#ffffff; word-break:break-all;">
+                            11111111 10000000 00000000
+                        </div>
+                        <div style="font-size:0.75rem; color:#94a3b8; margin-top:0.35rem;">
+                            256通り × 256通り × 256通り ＝ <strong>16,777,216色</strong> を表現できます。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =======================================================
+             モード3：ドット絵お絵かき ＆ 0/1符号化体験
+        ======================================================= -->
+        <div id="stageDot" class="dark-stage" style="display:none;">
+            <div class="pixel-art-layout">
+                <div style="background:#1e293b; border:1px solid #334155; border-radius:0.95rem; padding:1rem; text-align:center;">
+                    <h3 style="font-size:0.98rem; color:#38bdf8; margin-bottom:0.35rem;">✏️ マス目をクリックしてドット絵を描こう（8×8画素・白黒2値）</h3>
+                    <p style="font-size:0.78rem; color:#cbd5e1;">光るマスが「1」、暗いマスが「0」として符号化されます。</p>
+
+                    <div id="gridEditor" class="grid-editor"></div>
+
+                    <div style="display:flex; justify-content:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.65rem;">
+                        <button class="preset-btn" onclick="loadDotPreset('heart')" type="button">❤️ ハート</button>
+                        <button class="preset-btn" onclick="loadDotPreset('smile')" type="button">😊 スマイル</button>
+                        <button class="preset-btn" onclick="loadDotPreset('invader')" type="button">👾 インベーダー</button>
+                        <button class="preset-btn" onclick="loadDotPreset('clear')" type="button">🗑️ すべて消去</button>
+                    </div>
+                </div>
+
+                <div style="background:#1e293b; border:1px solid #334155; border-radius:0.95rem; padding:1rem;">
+                    <h3 style="font-size:0.98rem; color:#34d399; margin-bottom:0.35rem;">💻 コンピュータ内部に保存される符号化データ（64ビット）</h3>
+                    <p style="font-size:0.78rem; color:#cbd5e1; margin-bottom:0.65rem;">各行の8ビットを16進数2桁にまとめたものが右側のデータです。</p>
+
+                    <div id="binaryMatrix" class="binary-matrix"></div>
+
+                    <div style="margin-top:0.75rem; background:#0f172a; border:1px solid #334155; border-radius:0.65rem; padding:0.65rem 0.85rem; font-size:0.82rem; color:#fde047;">
+                        📐 このドット絵のデータ量：<strong>8 × 8 画素 × 1 bit ＝ 64 bit（8 Byte）</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="explain-banner">
+            <span>💡</span>
+            <span id="explainText">連続的なアナログ画像をコンピュータで扱うには、①マス目に区切る（標本化）→ ②段階的な数値に直す（量子化）→ ③0と1の2進数にする（符号化）の3段階を経ます。</span>
+        </div>
+
+    </div>
+</main>
+
+<section class="summary-section">
+    <div class="summary-card">
+        <div class="summary-col">
+            <h3>1. 標本化（サンプリング）と解像度</h3>
+            <p>画像を縦横の細かいマス目（<strong>画素／ピクセル</strong>）に分割することです。単位長さあたりの画素数を<strong>解像度（dpi）</strong>といい、画素数が多いほどギザギザ（ジャギー）が目立たなくなります。</p>
+        </div>
+        <div class="summary-col">
+            <h3>2. 量子化と階調（ビット深度）</h3>
+            <p>各画素の明るさや色を、あらかじめ決めた段階の整数値に当てはめることです。1画素あたり <code>n</code> ビット使うと <strong><code>2ⁿ</code> 階調</strong>の濃淡を表現できます（例：8ビットなら256階調）。</p>
+        </div>
+        <div class="summary-col">
+            <h3>3. 光の三原色（RGB）とフルカラー</h3>
+            <p>ディスプレイは<strong>赤（R）・緑（G）・青（B）</strong>の3色の光を混ぜて色を作ります（加法混色）。各色を8ビット（256段階）ずつ計24ビットで表す方式を<strong>フルカラー（約1,677万色）</strong>と呼びます。</p>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    // =========================================================
+    // モード1：標本化・量子化・符号化パイプライン
+    // =========================================================
+    const RESOLUTIONS = [4, 8, 16, 32];
+    const QUANT_LEVELS = [
+        { levels: 2, bits: 1 },
+        { levels: 4, bits: 2 },
+        { levels: 16, bits: 4 },
+        { levels: 256, bits: 8 }
+    ];
+
+    let currentImgType = 'grad';
+
+    const resSlider = document.getElementById('resSlider');
+    const quantSlider = document.getElementById('quantSlider');
+
+    const cvAnalog = document.getElementById('cvAnalog');
+    const cvSample = document.getElementById('cvSample');
+    const cvQuant = document.getElementById('cvQuant');
+
+    function drawAnalogSource(ctx, size, type) {
+        ctx.clearRect(0, 0, size, size);
+        if (type === 'grad') {
+            const g = ctx.createLinearGradient(0, 0, size, size);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(1, '#111111');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, size, size);
+
+            ctx.beginPath();
+            ctx.arc(size * 0.52, size * 0.52, size * 0.28, 0, Math.PI * 2);
+            ctx.fillStyle = '#222222';
+            ctx.fill();
+        } else if (type === 'sunset') {
+            const g = ctx.createLinearGradient(0, 0, 0, size);
+            g.addColorStop(0, '#e2e8f0');
+            g.addColorStop(0.65, '#64748b');
+            g.addColorStop(1, '#0f172a');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, size, size);
+
+            ctx.beginPath();
+            ctx.arc(size * 0.5, size * 0.42, size * 0.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(0, size);
+            ctx.lineTo(size * 0.35, size * 0.55);
+            ctx.lineTo(size * 0.72, size);
+            ctx.closePath();
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+        } else {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, size, size);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold ${Math.floor(size * 0.78)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('A', size / 2, size * 0.54);
+        }
+    }
+
+    function updatePipeline() {
+        const gridN = RESOLUTIONS[parseInt(resSlider.value, 10)];
+        const qInfo = QUANT_LEVELS[parseInt(quantSlider.value, 10)];
+
+        document.getElementById('resLabel').textContent = `${gridN} × ${gridN} 画素`;
+        document.getElementById('quantLabel').textContent = `${qInfo.levels}階調 (${qInfo.bits}bit)`;
+
+        // 1. アナログ描画
+        const ctxA = cvAnalog.getContext('2d');
+        drawAnalogSource(ctxA, 160, currentImgType);
+
+        // サンプリング用の小さなオフスクリーンキャンバス
+        const off = document.createElement('canvas');
+        off.width = gridN;
+        off.height = gridN;
+        const offCtx = off.getContext('2d');
+        drawAnalogSource(offCtx, gridN, currentImgType);
+        const imgData = offCtx.getImageData(0, 0, gridN, gridN).data;
+
+        const ctxS = cvSample.getContext('2d');
+        const ctxQ = cvQuant.getContext('2d');
+        ctxS.clearRect(0, 0, 160, 160);
+        ctxQ.clearRect(0, 0, 160, 160);
+
+        const cellW = 160 / gridN;
+        const bitLines = [];
+
+        for (let y = 0; y < gridN; y++) {
+            let rowBits = [];
+            for (let x = 0; x < gridN; x++) {
+                const idx = (y * gridN + x) * 4;
+                const lum = Math.round(0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2]);
+
+                // 標本化表示（連続濃淡のままマス目化）
+                ctxS.fillStyle = `rgb(${lum},${lum},${lum})`;
+                ctxS.fillRect(x * cellW, y * cellW, cellW, cellW);
+
+                // 量子化計算
+                const qIndex = Math.min(qInfo.levels - 1, Math.floor((lum / 256) * qInfo.levels));
+                const qLum = Math.round((qIndex / (qInfo.levels - 1)) * 255);
+
+                ctxQ.fillStyle = `rgb(${qLum},${qLum},${qLum})`;
+                ctxQ.fillRect(x * cellW, y * cellW, cellW, cellW);
+
+                if (gridN <= 16) {
+                    ctxS.strokeStyle = 'rgba(56,189,248,0.35)';
+                    ctxS.strokeRect(x * cellW, y * cellW, cellW, cellW);
+                    ctxQ.strokeStyle = 'rgba(251,191,36,0.35)';
+                    ctxQ.strokeRect(x * cellW, y * cellW, cellW, cellW);
+                }
+
+                rowBits.push(qIndex.toString(2).padStart(qInfo.bits, '0'));
+            }
+            bitLines.push(rowBits.join(' '));
+        }
+
+        const streamBox = document.getElementById('bitsStreamBox');
+        if (gridN <= 16) {
+            streamBox.textContent = bitLines.join('\n');
+        } else {
+            streamBox.textContent = bitLines.slice(0, 12).join('\n') + `\n...（全 ${gridN * gridN} 画素・計 ${gridN * gridN * qInfo.bits} bit）`;
+        }
+
+        const totalBits = gridN * gridN * qInfo.bits;
+        const totalBytes = totalBits / 8;
+        document.getElementById('sizeFormula').textContent =
+            `${gridN} × ${gridN} 画素 × ${qInfo.bits} bit = ${totalBits.toLocaleString()} bit（${totalBytes} Byte）`;
+    }
+
+    resSlider.addEventListener('input', updatePipeline);
+    quantSlider.addEventListener('input', updatePipeline);
+
+    document.querySelectorAll('[data-img]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-img]').forEach(b => b.style.borderColor = '#475569');
+            btn.style.borderColor = '#38bdf8';
+            currentImgType = btn.dataset.img;
+            updatePipeline();
+        });
+    });
+
+    // =========================================================
+    // モード2：光の三原色（RGB）シミュレーター
+    // =========================================================
+    const rSlider = document.getElementById('rSlider');
+    const gSlider = document.getElementById('gSlider');
+    const bSlider = document.getElementById('bSlider');
+
+    function updateRgb() {
+        const r = parseInt(rSlider.value, 10);
+        const g = parseInt(gSlider.value, 10);
+        const b = parseInt(bSlider.value, 10);
+
+        const rBin = r.toString(2).padStart(8, '0');
+        const gBin = g.toString(2).padStart(8, '0');
+        const bBin = b.toString(2).padStart(8, '0');
+
+        const rHex = r.toString(16).toUpperCase().padStart(2, '0');
+        const gHex = g.toString(16).toUpperCase().padStart(2, '0');
+        const bHex = b.toString(16).toUpperCase().padStart(2, '0');
+
+        document.getElementById('rDecVal').textContent = r;
+        document.getElementById('gDecVal').textContent = g;
+        document.getElementById('bDecVal').textContent = b;
+
+        document.getElementById('rBinVal').textContent = `${rBin} (${rHex})`;
+        document.getElementById('gBinVal').textContent = `${gBin} (${gHex})`;
+        document.getElementById('bBinVal').textContent = `${bBin} (${bHex})`;
+
+        document.getElementById('ledR').style.backgroundColor = `rgb(${r}, 0, 0)`;
+        document.getElementById('ledG').style.backgroundColor = `rgb(0, ${g}, 0)`;
+        document.getElementById('ledB').style.backgroundColor = `rgb(0, 0, ${b})`;
+
+        const hexCode = `#${rHex}${gHex}${bHex}`;
+        document.getElementById('resultSwatch').style.backgroundColor = hexCode;
+        document.getElementById('hexCodeText').textContent = hexCode;
+        document.getElementById('full24BitsText').textContent = `${rBin}  ${gBin}  ${bBin}`;
+    }
+
+    window.setRgbPreset = function (r, g, b) {
+        rSlider.value = r;
+        gSlider.value = g;
+        bSlider.value = b;
+        updateRgb();
+    };
+
+    rSlider.addEventListener('input', updateRgb);
+    gSlider.addEventListener('input', updateRgb);
+    bSlider.addEventListener('input', updateRgb);
+
+    // =========================================================
+    // モード3：ドット絵お絵かき ＆ 0/1符号化体験
+    // =========================================================
+    const DOT_PRESETS = {
+        heart: [
+            [0,1,1,0,0,1,1,0],
+            [1,1,1,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1],
+            [0,1,1,1,1,1,1,0],
+            [0,0,1,1,1,1,0,0],
+            [0,0,0,1,1,0,0,0],
+            [0,0,0,0,0,0,0,0]
+        ],
+        smile: [
+            [0,0,1,1,1,1,0,0],
+            [0,1,0,0,0,0,1,0],
+            [1,0,1,0,0,1,0,1],
+            [1,0,0,0,0,0,0,1],
+            [1,0,1,0,0,1,0,1],
+            [1,0,0,1,1,0,0,1],
+            [0,1,0,0,0,0,1,0],
+            [0,0,1,1,1,1,0,0]
+        ],
+        invader: [
+            [0,0,1,0,0,1,0,0],
+            [0,0,0,1,1,0,0,0],
+            [0,0,1,1,1,1,0,0],
+            [0,1,1,0,0,1,1,0],
+            [1,1,1,1,1,1,1,1],
+            [1,0,1,1,1,1,0,1],
+            [1,0,1,0,0,1,0,1],
+            [0,0,0,1,1,0,0,0]
+        ],
+        clear: Array.from({ length: 8 }, () => Array(8).fill(0))
+    };
+
+    let dotGrid = JSON.parse(JSON.stringify(DOT_PRESETS.heart));
+
+    function renderDotEditor() {
+        const editor = document.getElementById('gridEditor');
+        const matrixBox = document.getElementById('binaryMatrix');
+        editor.innerHTML = '';
+
+        let htmlLines = [];
+        for (let r = 0; r < 8; r++) {
+            let rowStr = '';
+            for (let c = 0; c < 8; c++) {
+                const val = dotGrid[r][c];
+                rowStr += val;
+                const cell = document.createElement('div');
+                cell.className = 'px-cell' + (val ? ' active' : '');
+                cell.addEventListener('click', () => {
+                    dotGrid[r][c] = dotGrid[r][c] ? 0 : 1;
+                    renderDotEditor();
+                });
+                editor.appendChild(cell);
+            }
+            const hexVal = parseInt(rowStr, 2).toString(16).toUpperCase().padStart(2, '0');
+            const coloredBits = rowStr.split('').map(b =>
+                b === '1'
+                    ? '<span style="color:#38bdf8;font-weight:900;">1</span>'
+                    : '<span style="color:#64748b;">0</span>'
+            ).join('');
+            htmlLines.push(`<div>行${r + 1}: ${coloredBits}  <span style="color:#fbbf24;">→ 16進数: ${hexVal}</span></div>`);
+        }
+        matrixBox.innerHTML = htmlLines.join('');
+    }
+
+    window.loadDotPreset = function (name) {
+        dotGrid = JSON.parse(JSON.stringify(DOT_PRESETS[name]));
+        renderDotEditor();
+    };
+
+    // =========================================================
+    // タブ切替制御
+    // =========================================================
+    const tabs = {
+        pipeline: { btn: document.getElementById('tabPipeline'), stage: document.getElementById('stagePipeline'), text: '連続的なアナログ画像をコンピュータで扱うには、①マス目に区切る（標本化）→ ②段階的な数値に直す（量子化）→ ③0と1の2進数にする（符号化）の3段階を経ます。' },
+        rgb: { btn: document.getElementById('tabRgb'), stage: document.getElementById('stageRgb'), text: 'ディスプレイやスマホの画面は、小さな赤(R)・緑(G)・青(B)の光の強さを0〜255（8ビットずつ・計24ビット）で調整し、加法混色によって約1,677万色を表現しています。' },
+        dot: { btn: document.getElementById('tabDot'), stage: document.getElementById('stageDot'), text: '白黒2値の画像（1ビット画像）では、1画素を「1（点灯）」か「0（消灯）」の1ビットで記録します。8×8画素なら合計64ビット（8バイト）のデータになります。' }
+    };
+
+    Object.keys(tabs).forEach(key => {
+        tabs[key].btn.addEventListener('click', () => {
+            Object.keys(tabs).forEach(k => {
+                tabs[k].btn.classList.toggle('active', k === key);
+                tabs[k].stage.style.display = k === key ? 'block' : 'none';
+            });
+            document.getElementById('explainText').textContent = tabs[key].text;
+        });
+    });
+
+    // 初期描画
+    updatePipeline();
+    updateRgb();
+    renderDotEditor();
+})();
+</script>
+</body>
+</html>
