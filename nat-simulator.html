@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【情報I】NAT ＆ NAPT（IPマスカレード）変換シミュレーター</title>
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --border-color: #cbd5e1;
+            --accent-blue: #0284c7;
+            --accent-emerald: #059669;
+            --accent-amber: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.45;
+            padding-bottom: 2.5rem;
+        }
+
+        /* ヘッダー */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 0.9rem 1.25rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge-tag {
+            display: inline-block;
+            background-color: #fbbf24;
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            margin-bottom: 0.2rem;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .header-sub {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+
+        /* モード切替タブ */
+        .mode-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 0.3rem;
+            border-radius: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 0.45rem 0.85rem;
+            border-radius: 0.55rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn.active {
+            background: #fbbf24;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(251, 191, 36, 0.35);
+        }
+
+        /* 操作バー */
+        .control-bar {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .control-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 0.85rem 1.2rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        button.btn {
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.65rem 1.15rem;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+        }
+
+        button.btn:hover:not(:disabled) { filter: brightness(1.06); }
+        button.btn:active:not(:disabled) { transform: scale(0.97); }
+        button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-step {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-auto {
+            background-color: #059669;
+            color: #ffffff;
+        }
+
+        .btn-auto.playing {
+            background-color: #d97706;
+        }
+
+        .btn-reset {
+            background-color: #475569;
+            color: #ffffff;
+        }
+
+        .legend-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+
+        .legend-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+        }
+
+        .legend-pill.priv {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .legend-pill.glob {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        /* ステップ進行バー */
+        .stepper-wrap {
+            max-width: 1360px;
+            margin: 0.9rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .stepper-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 0.55rem;
+        }
+
+        .step-pill {
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 0.8rem;
+            padding: 0.55rem 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .step-pill:hover {
+            border-color: #fbbf24;
+        }
+
+        .step-pill.done {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+
+        .step-pill.current {
+            background: #fffbeb;
+            border-color: #d97706;
+            box-shadow: 0 3px 10px rgba(217, 119, 6, 0.16);
+        }
+
+        .step-pill-num {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #64748b;
+        }
+
+        .step-pill.current .step-pill-num {
+            color: #b45309;
+        }
+
+        .step-pill-title {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 0.1rem;
+        }
+
+        /* メインビジュアルエリア */
+        .stage-wrap {
+            max-width: 1360px;
+            margin: 0.9rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .stage-card {
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: 1.1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        }
+
+        .canvas-box {
+            position: relative;
+            width: 100%;
+            height: 450px;
+            background-color: #0f172a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .explain-banner {
+            padding: 0.9rem 1.2rem;
+            background: #f0f9ff;
+            border-top: 1px solid #bae6fd;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.65rem;
+        }
+
+        .explain-banner.success {
+            background: #ecfdf5;
+            border-top-color: #a7f3d0;
+        }
+
+        .explain-icon {
+            font-size: 1.3rem;
+            line-height: 1.2;
+        }
+
+        .explain-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .explain-desc {
+            font-size: 0.85rem;
+            color: #334155;
+            margin-top: 0.15rem;
+        }
+
+        /* 学習ポイント解説フッター */
+        .summary-section {
+            max-width: 1360px;
+            margin: 1.1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.1rem;
+        }
+
+        @media (max-width: 900px) {
+            .summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .summary-col h3 {
+            font-size: 0.92rem;
+            font-weight: 800;
+            margin-bottom: 0.3rem;
+            color: #0f172a;
+        }
+
+        .summary-col p {
+            font-size: 0.82rem;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <span class="badge-tag">高校「情報I」プライベートIPとグローバルIPの変換（NAT / NAPT）</span>
+            <h1>NAT ＆ NAPT（IPマスカレード）変換シミュレーター</h1>
+            <p class="header-sub">家庭や学校のプライベートIPアドレスが、ルーターでグローバルIPアドレスに書き換わってインターネットと通信する流れを可視化しよう。</p>
+        </div>
+
+        <div class="mode-tabs">
+            <button id="tabNat" class="tab-btn active" type="button">1. 基本：1台のIP変換（NATの流れ・5段階）</button>
+            <button id="tabNapt" class="tab-btn" type="button">2. 実践：スマホ＆PC同時通信（NAPT・ポート番号識別・6段階）</button>
+        </div>
+    </div>
+</header>
+
+<!-- 操作バー -->
+<section class="control-bar">
+    <div class="control-card">
+        <div class="btn-group">
+            <button id="btnNextStep" class="btn btn-step" type="button">⏭ 1ステップずつ進む</button>
+            <button id="btnAutoPlay" class="btn btn-auto" type="button">▶ 自動再生</button>
+            <button id="btnReset" class="btn btn-reset" type="button">↺ 最初からやり直す</button>
+        </div>
+
+        <div class="legend-badges">
+            <span class="legend-pill priv">🟠 プライベートIP（家庭・学校LAN内専用）</span>
+            <span class="legend-pill glob">🟢 グローバルIP（インターネット共通住所）</span>
+        </div>
+    </div>
+</section>
+
+<!-- ステップ一覧 -->
+<section class="stepper-wrap">
+    <div id="stepperGrid" class="stepper-grid"></div>
+</section>
+
+<!-- メインアニメーション領域 -->
+<main class="stage-wrap">
+    <div class="stage-card">
+        <div class="canvas-box">
+            <canvas id="natCanvas"></canvas>
+        </div>
+
+        <div id="explainBanner" class="explain-banner">
+            <div id="explainIcon" class="explain-icon">💡</div>
+            <div>
+                <div id="explainTitle" class="explain-title">ステップ 1：LAN内でリクエスト作成</div>
+                <div id="explainDesc" class="explain-desc">生徒のスマホ（192.168.1.10）がWebサーバー（93.184.216.34）宛てのパケットを作成し、ルーターへ送ります。</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 学習ポイント解説フッター -->
+<section class="summary-section">
+    <div class="summary-card">
+        <div class="summary-col">
+            <h3>🏠 なぜプライベートIPのまま外に出られない？</h3>
+            <p><code>192.168.1.10</code> のようなプライベートIPアドレスは、世界中のあらゆる家庭や学校で重複して使われています。そのままインターネットに出すと<strong>返信先が特定できない</strong>ため、ルーターが窓口となって住所を書き換えます。</p>
+        </div>
+        <div class="summary-col">
+            <h3>🔄 NAT（アドレス変換）の仕組み</h3>
+            <p>ルーターは外へ出ていくパケットの<strong>送信元IP</strong>をプライベートIPからプロバイダに割り当てられた<strong>グローバルIP</strong>へ書き換え、<strong>変換テーブル（対応メモ）</strong>に記録します。返信が来たらメモを見て元の端末へ戻します。</p>
+        </div>
+        <div class="summary-col">
+            <h3>🔢 NAPT（IPマスカレード）とポート番号</h3>
+            <p>1対1のNATだけでは同時に1台しかネットにつなげません。そこでIPアドレスだけでなく<strong>ポート番号（アプリの窓口番号）</strong>もセットで変換・記録する<strong>NAPT（IPマスカレード）</strong>により、1つのグローバルIPを家族やクラス全員で共有できます。</p>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    const canvas = document.getElementById('natCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // =========================================================
+    // 1. モード別ステップ定義
+    // =========================================================
+    const MODES = {
+        nat: [
+            {
+                title: '① LAN内でリクエスト作成',
+                fullTitle: 'ステップ 1：スマホ（192.168.1.10）がリクエストを作成し、Wi-Fiルーターへ送信',
+                desc: '生徒のスマホがWebサーバー（93.184.216.34）へアクセスするため、送信元「192.168.1.10」のパケットを送ります。このプライベートIPのままではインターネット上を移動できません。',
+                bannerType: 'info'
+            },
+            {
+                title: '② ルーターでグローバルIPへ変換＆記録',
+                fullTitle: 'ステップ 2：【NAT変換】ルーターが送信元IPを「203.0.113.5」に書き換え、変換表に記録！',
+                desc: 'ルーターは「192.168.1.10 ⇄ 203.0.113.5」という対応をNAT変換テーブルにメモしたうえで、パケットの送信元IPをWAN側のグローバルIP（203.0.113.5）へ書き換えます。',
+                bannerType: 'info'
+            },
+            {
+                title: '③ インターネット経由でWebサーバーへ',
+                fullTitle: 'ステップ 3：グローバルIP（203.0.113.5）のパケットとしてインターネットを通過しWebサーバーへ到達',
+                desc: '送信元が世界に1つだけのグローバルIP「203.0.113.5」になったため、インターネット上のルーター群を通ってWebサーバー（93.184.216.34）へ無事に届きます。',
+                bannerType: 'info'
+            },
+            {
+                title: '④ Webサーバーからルーターへ返信',
+                fullTitle: 'ステップ 4：Webサーバーが返信データを作成し、ルーターのグローバルIP（203.0.113.5）宛てに送信',
+                desc: 'Webサーバーはリクエストの送信元だった「203.0.113.5」を宛先にしてWebページのデータを返信します。WebサーバーはLAN内のスマホのプライベートIPを知りません。',
+                bannerType: 'info'
+            },
+            {
+                title: '⑤ 変換表を見てスマホへ復元・配達',
+                fullTitle: 'ステップ 5：【復元完了】ルーターがNAT変換表を見て宛先を「192.168.1.10」に戻し、スマホへ配達！',
+                desc: 'ルーターは届いた返信の宛先「203.0.113.5」を変換テーブルで照合し、元の「192.168.1.10」へ書き換えて生徒のスマホへ届けます。これで通信完了です！',
+                bannerType: 'success'
+            }
+        ],
+        napt: [
+            {
+                title: '① スマホとPCが同時にアクセス開始',
+                fullTitle: 'ステップ 1：スマホ（192.168.1.10:50001）とPC（192.168.1.20:50002）が同時にルーターへ送信',
+                desc: '家庭や教室の複数の端末が同時にインターネットへアクセスします。それぞれのアプリには送信元の「ポート番号（:50001 / :50002）」がついています。',
+                bannerType: 'info'
+            },
+            {
+                title: '② 同じグローバルIP＋別ポート番号に変換',
+                fullTitle: 'ステップ 2：【NAPT変換】同じグローバルIP「203.0.113.5」に別々のポート番号（:61001 / :61002）を割り当て！',
+                desc: 'グローバルIPは1つしかありませんが、ルーターがポート番号を「:61001（スマホ用）」と「:61002（PC用）」に分けてNAPT変換テーブルに記録することで区別できるようにします。',
+                bannerType: 'info'
+            },
+            {
+                title: '③ 2つのパケットがインターネットへ',
+                fullTitle: 'ステップ 3：「203.0.113.5:61001」と「203.0.113.5:61002」としてインターネットを通過しサーバーへ到達',
+                desc: '同じグローバルIP（203.0.113.5）を共有しながら、2つの通信が同時にインターネット上のWebサーバーへ届きます。',
+                bannerType: 'info'
+            },
+            {
+                title: '④ Webサーバーからそれぞれ返信',
+                fullTitle: 'ステップ 4：Webサーバーがそれぞれのポート番号（:61001 と :61002）宛てに返信パケットを送信',
+                desc: 'Webサーバーは要求を受け取ったポート番号をそのまま宛先ポートにして返信します。',
+                bannerType: 'info'
+            },
+            {
+                title: '⑤ ポート番号で宛先端末を仕分け！',
+                fullTitle: 'ステップ 5：【ポート番号で仕分け】ルーターがNAPT変換テーブルを見て「:61001→スマホ」「:61002→PC」に振り分け！',
+                desc: '同じグローバルIP宛てに届いた2つの返信も、ルーターがポート番号（61001と61002）を確認することで、データが混ざることなく元の端末のIP・ポートへ正確に書き戻せます。',
+                bannerType: 'info'
+            },
+            {
+                title: '⑥ それぞれの端末へ正確に配達完了',
+                fullTitle: 'ステップ 6：【NAPT完了】スマホ（192.168.1.10）とPC（192.168.1.20）のそれぞれに正しく配達！',
+                desc: 'このように「IPアドレス＋ポート番号」をセットで変換するNAPT（IPマスカレード）のおかげで、1つのグローバルIPアドレスで家や学校中の機器が同時にインターネットを使えます。',
+                bannerType: 'success'
+            }
+        ]
+    };
+
+    let currentMode = 'nat'; // 'nat' | 'napt'
+    let stepIndex = 0;
+    let stepProgress = 0;
+    let autoPlay = false;
+
+    // =========================================================
+    // 2. ステップUI構築・イベント
+    // =========================================================
+    function buildStepper() {
+        const steps = MODES[currentMode];
+        const grid = document.getElementById('stepperGrid');
+        grid.innerHTML = '';
+
+        steps.forEach((st, idx) => {
+            const div = document.createElement('div');
+            div.className = 'step-pill';
+            if (idx < stepIndex) div.classList.add('done');
+            if (idx === stepIndex) div.classList.add('current');
+
+            div.innerHTML = `
+                <div class="step-pill-num">STEP ${idx + 1} / ${steps.length}</div>
+                <div class="step-pill-title">${st.title}</div>
+            `;
+            div.addEventListener('click', () => {
+                autoPlay = false;
+                updateAutoButton();
+                goToStep(idx);
+            });
+            grid.appendChild(div);
+        });
+
+        const current = steps[stepIndex];
+        const banner = document.getElementById('explainBanner');
+        banner.className = 'explain-banner';
+        if (current.bannerType === 'success') banner.classList.add('success');
+
+        document.getElementById('explainIcon').textContent = current.bannerType === 'success' ? '✅' : '💡';
+        document.getElementById('explainTitle').textContent = current.fullTitle;
+        document.getElementById('explainDesc').textContent = current.desc;
+    }
+
+    function goToStep(idx) {
+        const steps = MODES[currentMode];
+        stepIndex = Math.max(0, Math.min(steps.length - 1, idx));
+        stepProgress = 0;
+        buildStepper();
+    }
+
+    function updateAutoButton() {
+        const btn = document.getElementById('btnAutoPlay');
+        btn.textContent = autoPlay ? '⏸ 一時停止' : '▶ 自動再生';
+        btn.classList.toggle('playing', autoPlay);
+    }
+
+    document.getElementById('btnNextStep').addEventListener('click', () => {
+        autoPlay = false;
+        updateAutoButton();
+        const steps = MODES[currentMode];
+        if (stepIndex < steps.length - 1) {
+            goToStep(stepIndex + 1);
+        } else {
+            goToStep(0);
+        }
+    });
+
+    document.getElementById('btnAutoPlay').addEventListener('click', () => {
+        const steps = MODES[currentMode];
+        if (!autoPlay && stepIndex === steps.length - 1 && stepProgress >= 0.99) {
+            goToStep(0);
+        }
+        autoPlay = !autoPlay;
+        updateAutoButton();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+        autoPlay = false;
+        updateAutoButton();
+        goToStep(0);
+    });
+
+    document.getElementById('tabNat').addEventListener('click', () => {
+        currentMode = 'nat';
+        document.getElementById('tabNat').classList.add('active');
+        document.getElementById('tabNapt').classList.remove('active');
+        autoPlay = false;
+        updateAutoButton();
+        goToStep(0);
+    });
+
+    document.getElementById('tabNapt').addEventListener('click', () => {
+        currentMode = 'napt';
+        document.getElementById('tabNapt').classList.add('active');
+        document.getElementById('tabNat').classList.remove('active');
+        autoPlay = false;
+        updateAutoButton();
+        goToStep(0);
+    });
+
+    // =========================================================
+    // 3. Canvas 描画ヘルパー（重なりゼロ設計）
+    // =========================================================
+    function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w: rect.width, h: rect.height };
+    }
+
+    function drawDeviceNode(x, y, emoji, title, ipText, isPrivate, isDimmed) {
+        ctx.save();
+        if (isDimmed) ctx.globalAlpha = 0.45;
+
+        const wBox = 168;
+        const hBox = 86;
+        const borderCol = isPrivate ? '#fbbf24' : '#34d399';
+        const pillBg = isPrivate ? '#451a03' : '#064e3b';
+
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(x - wBox / 2, y - hBox / 2, wBox, hBox, 13);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${emoji} ${title}`, x, y - 14);
+
+        // IPバッジ
+        ctx.fillStyle = pillBg;
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x - 68, y + 4, 136, 26, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isPrivate ? '#fde68a' : '#6ee7b7';
+        ctx.font = 'bold 11.5px monospace';
+        ctx.fillText(ipText, x, y + 21);
+
+        ctx.restore();
+    }
+
+    function drawPacketPill(x, y, srcText, dstText, isPrivateSrc, badgeNote) {
+        ctx.save();
+        const pw = 216;
+        const ph = badgeNote ? 54 : 42;
+        const borderCol = isPrivateSrc ? '#fbbf24' : '#34d399';
+        const bgCol = isPrivateSrc ? '#3b1806' : '#063f30';
+
+        ctx.fillStyle = bgCol;
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 10.5px monospace';
+        ctx.fillStyle = isPrivateSrc ? '#fde047' : '#6ee7b7';
+        ctx.fillText(`送信元: ${srcText}`, x, y - (badgeNote ? 11 : 5));
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(`宛先　: ${dstText}`, x, y + (badgeNote ? 4 : 11));
+
+        if (badgeNote) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillText(badgeNote, x, y + 20);
+        }
+        ctx.restore();
+    }
+
+    // =========================================================
+    // 4. メインシーン描画
+    // =========================================================
+    function drawScene() {
+        const { w, h } = resizeCanvas();
+        ctx.clearRect(0, 0, w, h);
+
+        // 背景グリッド
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 32) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 32) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const p = ease(Math.min(1, stepProgress));
+
+        const routerX = w * 0.48;
+        const phoneX = w * 0.14;
+        const phoneY = h * 0.27;
+        const pcX = w * 0.14;
+        const pcY = h * 0.68;
+        const routerY = h * 0.34;
+        const serverX = w * 0.86;
+        const serverY = h * 0.34;
+
+        // -----------------------------------------------------
+        // ゾーン境界背景（左：LAN / 右：WAN）
+        // -----------------------------------------------------
+        ctx.save();
+        // LANゾーン
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.04)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.roundRect(14, 14, routerX - 24, h - 28, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // WANゾーン
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.04)';
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+        ctx.beginPath();
+        ctx.roundRect(routerX + 10, 14, w - routerX - 24, h - 28, 16);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // ゾーンタイトル
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('🏠 LAN（家庭・学校内のプライベート空間）', 28, 36);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('🌐 WAN（インターネット空間）', w - 28, 36);
+        ctx.restore();
+
+        // -----------------------------------------------------
+        // 通信ケーブル描画
+        // -----------------------------------------------------
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 3.5;
+
+        // スマホ ⇔ ルーター
+        ctx.beginPath();
+        ctx.moveTo(phoneX + 84, phoneY);
+        ctx.lineTo(routerX - 115, routerY - 12);
+        ctx.stroke();
+
+        // PC ⇔ ルーター
+        if (currentMode === 'napt') {
+            ctx.beginPath();
+            ctx.moveTo(pcX + 84, pcY);
+            ctx.lineTo(routerX - 115, routerY + 18);
+            ctx.stroke();
+        }
+
+        // ルーター ⇔ Webサーバー
+        ctx.beginPath();
+        ctx.moveTo(routerX + 115, routerY);
+        ctx.lineTo(serverX - 84, serverY);
+        ctx.stroke();
+        ctx.restore();
+
+        // -----------------------------------------------------
+        // 端末・サーバーノード描画
+        // -----------------------------------------------------
+        drawDeviceNode(phoneX, phoneY, '📱', '生徒のスマホ', '192.168.1.10', true, false);
+        drawDeviceNode(pcX, pcY, '💻', '生徒のPC', '192.168.1.20', true, currentMode === 'nat');
+        drawDeviceNode(serverX, serverY, '🖥️', 'Webサーバー', '93.184.216.34', false, false);
+
+        // -----------------------------------------------------
+        // 中央：Wi-Fiルーター（NAT/NAPT変換装置）ボックス
+        // -----------------------------------------------------
+        ctx.save();
+        const rBoxW = 230;
+        const rBoxH = 104;
+        ctx.fillStyle = '#1e1b4b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(routerX - rBoxW / 2, routerY - rBoxH / 2, rBoxW, rBoxH, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('📡 Wi-Fiルーター（NAT/NAPT）', routerX, routerY - 26);
+
+        // 左半分：LAN側IP / 右半分：WAN側グローバルIP（重ならないよう左右分離）
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath();
+        ctx.roundRect(routerX - 106, routerY - 8, 100, 46, 7);
+        ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.fillText('LAN側(内向き)', routerX - 56, routerY + 9);
+        ctx.font = 'bold 10.5px monospace';
+        ctx.fillText('192.168.1.1', routerX - 56, routerY + 26);
+
+        ctx.fillStyle = '#064e3b';
+        ctx.beginPath();
+        ctx.roundRect(routerX + 6, routerY - 8, 100, 46, 7);
+        ctx.fill();
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.fillText('WAN側(グローバル)', routerX + 56, routerY + 9);
+        ctx.font = 'bold 10.5px monospace';
+        ctx.fillText('203.0.113.5', routerX + 56, routerY + 26);
+        ctx.restore();
+
+        // -----------------------------------------------------
+        // 中央下部：NAT / NAPT 変換テーブル（対応メモ）パネル
+        // -----------------------------------------------------
+        const tblW = 390;
+        const tblH = 104;
+        const tblY = h * 0.78;
+        const hasEntry = stepIndex >= 1;
+
+        ctx.save();
+        ctx.fillStyle = '#0b1324';
+        ctx.strokeStyle = hasEntry ? '#38bdf8' : '#475569';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(routerX - tblW / 2, tblY - tblH / 2, tblW, tblH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 11.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+            currentMode === 'nat'
+                ? '📋 NAT変換テーブル（ルーター内部の対応メモ）'
+                : '📋 NAPT変換テーブル（IPアドレス＋ポート番号の対応メモ）',
+            routerX,
+            tblY - 31
+        );
+
+        // ヘッダー行
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 10.5px sans-serif';
+        ctx.fillText('LAN側（プライベート）', routerX - 92, tblY - 11);
+        ctx.fillText('⇄', routerX, tblY - 11);
+        ctx.fillText('WAN側（グローバル）', routerX + 92, tblY - 11);
+
+        if (!hasEntry) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px sans-serif';
+            ctx.fillText('（まだ通信が発生していないため空欄です）', routerX, tblY + 18);
+        } else if (currentMode === 'nat') {
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText('192.168.1.10', routerX - 92, tblY + 18);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText('⇄', routerX, tblY + 18);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.fillText('203.0.113.5', routerX + 92, tblY + 18);
+        } else {
+            // NAPT 2行表示
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'bold 11px monospace';
+            ctx.fillText('192.168.1.10:50001', routerX - 92, tblY + 12);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText('⇄', routerX, tblY + 12);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.fillText('203.0.113.5:61001', routerX + 92, tblY + 12);
+
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText('192.168.1.20:50002', routerX - 92, tblY + 33);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText('⇄', routerX, tblY + 33);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.fillText('203.0.113.5:61002', routerX + 92, tblY + 33);
+        }
+        ctx.restore();
+
+        // -----------------------------------------------------
+        // ステップごとのパケットアニメーション描画
+        // -----------------------------------------------------
+        if (currentMode === 'nat') {
+            // スマホ(phoneX, phoneY) ⇔ ルーター入口(routerX - 115, routerY - 12) の斜め移動ライン
+            const startX = phoneX + 68;
+            const startY = phoneY;
+            const endX = routerX - 118;
+            const endY = routerY - 12;
+
+            if (stepIndex === 0) {
+                const curX = startX + (endX - startX) * p;
+                const curY = startY + (endY - startY) * p;
+                drawPacketPill(curX, curY - 26, '192.168.1.10 (私的)', '93.184.216.34', true, 'LAN内をルーターへ移動中');
+            } else if (stepIndex === 1) {
+                const converted = p > 0.45;
+                drawPacketPill(
+                    routerX,
+                    routerY - 88,
+                    converted ? '203.0.113.5 (公的)' : '192.168.1.10 (私的)',
+                    '93.184.216.34',
+                    !converted,
+                    converted ? '✨ 送信元をグローバルIPへ書換完了！' : '🔄 ルーターで送信元IPを書換中…'
+                );
+            } else if (stepIndex === 2) {
+                const curX = (routerX + 118) + ((serverX - 88) - (routerX + 118)) * p;
+                drawPacketPill(curX, serverY - 56, '203.0.113.5', '93.184.216.34', false, '🌐 インターネットを通過中');
+            } else if (stepIndex === 3) {
+                const curX = (serverX - 88) + ((routerX + 118) - (serverX - 88)) * p;
+                drawPacketPill(curX, serverY - 56, '93.184.216.34', '203.0.113.5', false, '📩 サーバーから返信中');
+            } else if (stepIndex === 4) {
+                const curX = endX + (startX - endX) * p;
+                const curY = endY + (startY - endY) * p;
+                drawPacketPill(curX, curY - 26, '93.184.216.34', '192.168.1.10 (復元)', true, '✅ 宛先をスマホへ復元して配達！');
+            }
+        } else {
+            // モード2：NAPT（スマホ＆PC同時通信）
+            // スマホ(上左) ⇔ ルーターLAN側入口(中央左) の斜め座標
+            const phoneStartX = phoneX + 68;
+            const phoneStartY = phoneY;
+            const routerInTopX = routerX - 118;
+            const routerInTopY = routerY - 12;
+
+            // PC(下左) ⇔ ルーターLAN側入口(中央左) の斜め座標
+            const pcStartX = pcX + 68;
+            const pcStartY = pcY;
+            const routerInBotX = routerX - 118;
+            const routerInBotY = routerY + 18;
+
+            if (stepIndex === 0) {
+                // スマホからルーターへ斜め下に移動
+                const curX1 = phoneStartX + (routerInTopX - phoneStartX) * p;
+                const curY1 = phoneStartY + (routerInTopY - phoneStartY) * p;
+                drawPacketPill(curX1, curY1 - 30, '192.168.1.10:50001', '93.184.216.34:80', true, '📱 スマホ → ルーターへ');
+
+                // PCからルーターへ斜め上に移動
+                const curX2 = pcStartX + (routerInBotX - pcStartX) * p;
+                const curY2 = pcStartY + (routerInBotY - pcStartY) * p;
+                drawPacketPill(curX2, curY2 + 34, '192.168.1.20:50002', '93.184.216.34:80', true, '💻 PC → ルーターへ');
+            } else if (stepIndex === 1) {
+                const converted = p > 0.45;
+                drawPacketPill(
+                    routerX - 115,
+                    routerY - 88,
+                    converted ? '203.0.113.5:61001' : '192.168.1.10:50001',
+                    '93.184.216.34:80',
+                    !converted,
+                    '📱 ポート :61001 割当'
+                );
+                drawPacketPill(
+                    routerX + 115,
+                    routerY - 88,
+                    converted ? '203.0.113.5:61002' : '192.168.1.20:50002',
+                    '93.184.216.34:80',
+                    !converted,
+                    '💻 ポート :61002 割当'
+                );
+            } else if (stepIndex === 2) {
+                const curX = (routerX + 118) + ((serverX - 88) - (routerX + 118)) * p;
+                drawPacketPill(curX, serverY - 88, '203.0.113.5:61001', '93.184.216.34:80', false, '📱 スマホ分の通信');
+                drawPacketPill(curX, serverY + 84, '203.0.113.5:61002', '93.184.216.34:80', false, '💻 PC分の通信');
+            } else if (stepIndex === 3) {
+                const curX = (serverX - 88) + ((routerX + 118) - (serverX - 88)) * p;
+                drawPacketPill(curX, serverY - 88, '93.184.216.34:80', '203.0.113.5:61001', false, '📩 :61001 宛て返信');
+                drawPacketPill(curX, serverY + 84, '93.184.216.34:80', '203.0.113.5:61002', false, '📩 :61002 宛て返信');
+            } else if (stepIndex === 4) {
+                drawPacketPill(routerX - 115, routerY - 88, '93.184.216.34:80', '192.168.1.10:50001', true, '🔍 :61001 → スマホへ！');
+                drawPacketPill(routerX + 115, routerY - 88, '93.184.216.34:80', '192.168.1.20:50002', true, '🔍 :61002 → PCへ！');
+            } else if (stepIndex === 5) {
+                // ルーターからスマホへ斜め上に戻る
+                const curX1 = routerInTopX + (phoneStartX - routerInTopX) * p;
+                const curY1 = routerInTopY + (phoneStartY - routerInTopY) * p;
+                drawPacketPill(curX1, curY1 - 30, '93.184.216.34:80', '192.168.1.10:50001', true, '✅ スマホへ正確に配達！');
+
+                // ルーターからPCへ斜め下に戻る
+                const curX2 = routerInBotX + (pcStartX - routerInBotX) * p;
+                const curY2 = routerInBotY + (pcStartY - routerInBotY) * p;
+                drawPacketPill(curX2, curY2 + 34, '93.184.216.34:80', '192.168.1.20:50002', true, '✅ PCへ正確に配達！');
+            }
+        }
+    }
+
+    // =========================================================
+    // 5. アニメーションループ
+    // =========================================================
+    let lastTs = performance.now();
+    function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        const isRouterStep = (stepIndex === 1) || (currentMode === 'napt' && stepIndex === 4);
+        const speed = isRouterStep ? 0.30 : 0.65;
+
+        if (stepProgress < 1) {
+            stepProgress = Math.min(1, stepProgress + dt * speed);
+        } else if (autoPlay) {
+            const steps = MODES[currentMode];
+            if (stepIndex < steps.length - 1) {
+                goToStep(stepIndex + 1);
+            } else {
+                autoPlay = false;
+                updateAutoButton();
+            }
+        }
+
+        drawScene();
+        requestAnimationFrame(loop);
+    }
+
+    buildStepper();
+    requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
