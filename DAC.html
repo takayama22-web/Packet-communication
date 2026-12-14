@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【情報I】音のデジタル化（標本化・量子化・符号化）シミュレーター</title>
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --border-color: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding-bottom: 2.5rem;
+        }
+
+        /* ヘッダー */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 0.9rem 1.25rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge-tag {
+            display: inline-block;
+            background-color: #34d399;
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.15rem 0.65rem;
+            border-radius: 999px;
+            margin-bottom: 0.2rem;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        .header-sub {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+
+        /* タブ切替 */
+        .mode-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 0.3rem;
+            border-radius: 0.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 0.8rem;
+            font-weight: 800;
+            padding: 0.48rem 0.9rem;
+            border-radius: 0.55rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn.active {
+            background: #34d399;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(52, 211, 153, 0.35);
+        }
+
+        /* メインコンテナ */
+        .main-wrap {
+            max-width: 1360px;
+            margin: 1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .panel-card {
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            border-radius: 1.1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        }
+
+        .dark-stage {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 1.35rem 1.25rem;
+        }
+
+        /* コントロールバー */
+        .controls-strip {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.9rem;
+            padding: 0.9rem 1.1rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+        }
+
+        @media (max-width: 920px) {
+            .controls-strip {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .ctrl-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 0.75rem 0.9rem;
+        }
+
+        .ctrl-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            font-weight: 800;
+            margin-bottom: 0.45rem;
+        }
+
+        .ctrl-badge {
+            padding: 0.12rem 0.55rem;
+            border-radius: 0.4rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.82rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #34d399;
+            cursor: pointer;
+        }
+
+        .ctrl-note {
+            font-size: 0.74rem;
+            color: #94a3b8;
+            margin-top: 0.35rem;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.25rem;
+        }
+
+        .wave-btn {
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 0.35rem 0.7rem;
+            border-radius: 0.55rem;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+
+        .wave-btn.active {
+            border-color: #38bdf8;
+            background: #0284c7;
+            color: #ffffff;
+        }
+
+        .play-btn {
+            border: none;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 0.45rem 0.95rem;
+            border-radius: 0.6rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+        }
+
+        .play-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .play-btn.analog {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+        }
+
+        /* グラフ＋符号化表示エリア */
+        .wave-stage-grid {
+            display: grid;
+            grid-template-columns: 1.55fr 0.85fr;
+            gap: 1.1rem;
+            align-items: stretch;
+        }
+
+        @media (max-width: 1020px) {
+            .wave-stage-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .canvas-card {
+            background: #020617;
+            border: 2px solid #334155;
+            border-radius: 0.95rem;
+            padding: 0.85rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .canvas-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.6rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 0.3rem;
+        }
+
+        canvas#waveCanvas {
+            width: 100%;
+            height: 290px;
+            display: block;
+            border-radius: 0.6rem;
+            background: #020617;
+        }
+
+        /* 符号化データテーブルカード */
+        .encoding-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-top: 5px solid #34d399;
+            border-radius: 0.95rem;
+            padding: 0.85rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .encoding-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #34d399;
+            margin-bottom: 0.25rem;
+        }
+
+        .encoding-sub {
+            font-size: 0.74rem;
+            color: #cbd5e1;
+            margin-bottom: 0.6rem;
+        }
+
+        .sample-table-wrap {
+            flex: 1;
+            background: #020617;
+            border: 1px solid #334155;
+            border-radius: 0.65rem;
+            overflow-y: auto;
+            max-height: 235px;
+        }
+
+        table.sample-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+        }
+
+        table.sample-table th {
+            position: sticky;
+            top: 0;
+            background: #0f172a;
+            color: #94a3b8;
+            padding: 0.4rem 0.5rem;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        table.sample-table td {
+            padding: 0.32rem 0.5rem;
+            text-align: center;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .bit-stream-footer {
+            margin-top: 0.65rem;
+            background: #020617;
+            border: 1px solid #059669;
+            border-radius: 0.6rem;
+            padding: 0.5rem 0.65rem;
+            font-family: monospace;
+            font-size: 0.76rem;
+            color: #6ee7b7;
+            word-break: break-all;
+        }
+
+        /* データ量計算シミュレーター（タブ2） */
+        .calc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 900px) {
+            .calc-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .calc-box {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.95rem;
+            padding: 1.1rem;
+        }
+
+        .calc-row {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 0.75rem 0.9rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .calc-result-card {
+            background: #020617;
+            border: 2px solid #38bdf8;
+            border-radius: 0.9rem;
+            padding: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.9rem;
+        }
+
+        .formula-display {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 0.7rem;
+            padding: 0.85rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.92rem;
+            color: #fde047;
+            line-height: 1.7;
+        }
+
+        .big-byte-num {
+            font-size: 1.75rem;
+            font-weight: 900;
+            color: #34d399;
+            font-family: monospace;
+        }
+
+        /* 下部解説バナー */
+        .explain-banner {
+            padding: 0.85rem 1.2rem;
+            background: #ecfdf5;
+            border-top: 1px solid #a7f3d0;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #065f46;
+        }
+
+        /* 学習ポイントフッター */
+        .summary-section {
+            max-width: 1360px;
+            margin: 1.1rem auto 0;
+            padding: 0 1rem;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1rem 1.25rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.1rem;
+        }
+
+        @media (max-width: 900px) {
+            .summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .summary-col h3 {
+            font-size: 0.92rem;
+            font-weight: 800;
+            margin-bottom: 0.3rem;
+            color: #0f172a;
+        }
+
+        .summary-col p {
+            font-size: 0.82rem;
+            color: var(--text-sub);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <span class="badge-tag">高校「情報I」情報のデジタル化（音声・PCM方式）</span>
+            <h1>音のデジタル化（標本化・量子化・符号化）シミュレーター</h1>
+            <p class="header-sub">連続的な音の波（アナログ）を「標本化 → 量子化 → 符号化」して0と1にする流れと、音質・データ量の関係を体験します。</p>
+        </div>
+
+        <div class="mode-tabs">
+            <button id="tabWave" class="tab-btn active" type="button">1. 音のアナログ→デジタル変換 ＆ 聴き比べ</button>
+            <button id="tabCalc" class="tab-btn" type="button">2. 音声データ量の計算シミュレーター（CD音質など）</button>
+        </div>
+    </div>
+</header>
+
+<main class="main-wrap">
+    <div class="panel-card">
+
+        <!-- =======================================================
+             タブ1：波形の標本化・量子化・符号化 ＆ 聴き比べ
+        ======================================================= -->
+        <div id="stageWave" class="dark-stage">
+            <div class="controls-strip">
+                <!-- ① 標本化 -->
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span style="color:#38bdf8;">① 標本化（サンプリング頻度）</span>
+                        <span id="sampleRateBadge" class="ctrl-badge" style="background:#0284c7; color:#fff;">16 分割 / 周期</span>
+                    </div>
+                    <input type="range" id="sampleSlider" min="4" max="32" step="2" value="16">
+                    <div class="ctrl-note">横軸（時間）を細かく区切るほど、元のなめらかな波の形に近づきます。</div>
+                </div>
+
+                <!-- ② 量子化 -->
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span style="color:#fbbf24;">② 量子化（量子化ビット数）</span>
+                        <span id="quantBitsBadge" class="ctrl-badge" style="background:#d97706; color:#fff;">3 bit (8段階)</span>
+                    </div>
+                    <input type="range" id="quantSlider" min="1" max="5" step="1" value="3">
+                    <div class="ctrl-note">縦軸（音の大きさ）の段階を増やすほど、階段の段差（量子化誤差）が減ります。</div>
+                </div>
+
+                <!-- 波形選択 ＆ 試聴ボタン -->
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span style="color:#34d399;">🔊 元の波形 ＆ 音の聴き比べ</span>
+                    </div>
+                    <div class="btn-row" style="margin-bottom:0.45rem;">
+                        <button class="wave-btn active" data-wave="sine" type="button">正弦波（純音）</button>
+                        <button class="wave-btn" data-wave="harmony" type="button">和音（複雑波）</button>
+                        <button class="wave-btn" data-wave="triangle" type="button">三角波</button>
+                    </div>
+                    <div class="btn-row">
+                        <button id="btnPlayAnalog" class="play-btn analog" type="button">▶ 元のアナログ音</button>
+                        <button id="btnPlayDigital" class="play-btn" type="button">▶ デジタル化後の音</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wave-stage-grid">
+                <!-- 左：波形グラフ -->
+                <div class="canvas-card">
+                    <div class="canvas-legend">
+                        <div class="legend-items">
+                            <span><span class="legend-dot" style="background:#38bdf8;"></span>元のアナログ波形</span>
+                            <span><span class="legend-dot" style="background:#fbbf24;"></span>① 標本化（測定点）</span>
+                            <span><span class="legend-dot" style="background:#34d399;"></span>② 量子化後の階段波形</span>
+                        </div>
+                        <span id="frameInfoText" style="color:#94a3b8; font-family:monospace;">1フレーム: 48 bit</span>
+                    </div>
+                    <canvas id="waveCanvas" width="760" height="290"></canvas>
+                </div>
+
+                <!-- 右：③ 符号化テーブル -->
+                <div class="encoding-card">
+                    <div class="encoding-title">③ 符号化（2進数のビット列に変換）</div>
+                    <div class="encoding-sub">各測定点の「量子化レベル（整数値）」を2進数に直して記録します。</div>
+
+                    <div class="sample-table-wrap">
+                        <table class="sample-table">
+                            <thead>
+                                <tr>
+                                    <th>標本番号</th>
+                                    <th>アナログ値</th>
+                                    <th style="color:#fbbf24;">量子化値</th>
+                                    <th style="color:#34d399;">符号化 (2進数)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sampleTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="bitStreamFooter" class="bit-stream-footer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =======================================================
+             タブ2：音声データ量の計算シミュレーター
+        ======================================================= -->
+        <div id="stageCalc" class="dark-stage" style="display:none;">
+            <div class="calc-grid">
+                <div class="calc-box">
+                    <h3 style="font-size:1rem; color:#34d399; margin-bottom:0.75rem;">🎛️ 音声の記録条件を設定しよう</h3>
+
+                    <div class="calc-row">
+                        <div class="ctrl-header">
+                            <span style="color:#38bdf8;">① 標本化周波数（Hz：1秒間の測定回数）</span>
+                            <span id="calcHzVal" class="ctrl-badge" style="background:#0284c7; color:#fff;">44,100 Hz</span>
+                        </div>
+                        <input type="range" id="calcHzSlider" min="0" max="3" step="1" value="2">
+                        <div class="ctrl-note">電話: 8,000Hz / 放送: 22,050Hz / 音楽CD: 44,100Hz / ハイレゾ: 96,000Hz</div>
+                    </div>
+
+                    <div class="calc-row">
+                        <div class="ctrl-header">
+                            <span style="color:#fbbf24;">② 量子化ビット数（bit：1回の測定の細かさ）</span>
+                            <span id="calcBitVal" class="ctrl-badge" style="background:#d97706; color:#fff;">16 bit (65,536段階)</span>
+                        </div>
+                        <input type="range" id="calcBitSlider" min="0" max="2" step="1" value="1">
+                        <div class="ctrl-note">8bit（256段階）/ 16bit（音楽CD標準・65,536段階）/ 24bit（ハイレゾ）</div>
+                    </div>
+
+                    <div class="calc-row">
+                        <div class="ctrl-header">
+                            <span style="color:#c084fc;">③ チャンネル数（モノラル / ステレオ）</span>
+                            <span id="calcChVal" class="ctrl-badge" style="background:#7e22ce; color:#fff;">2 ch（ステレオ）</span>
+                        </div>
+                        <div class="btn-row">
+                            <button class="wave-btn" id="btnCh1" type="button">1 ch（モノラル）</button>
+                            <button class="wave-btn active" id="btnCh2" type="button">2 ch（ステレオ：左右2本）</button>
+                        </div>
+                    </div>
+
+                    <div class="calc-row" style="margin-bottom:0;">
+                        <div class="ctrl-header">
+                            <span style="color:#f472b6;">④ 録音時間（秒）</span>
+                            <span id="calcSecVal" class="ctrl-badge" style="background:#be185d; color:#fff;">60 秒（1分）</span>
+                        </div>
+                        <input type="range" id="calcSecSlider" min="1" max="300" step="1" value="60">
+                    </div>
+                </div>
+
+                <div class="calc-result-card">
+                    <div>
+                        <div style="font-size:0.85rem; color:#38bdf8; font-weight:800; margin-bottom:0.4rem;">
+                            📐 非圧縮音声（WAVなど）のデータ量計算式
+                        </div>
+                        <div id="calcFormulaBox" class="formula-display"></div>
+                    </div>
+
+                    <div style="background:#0f172a; border:1px solid #334155; border-radius:0.8rem; padding:0.9rem 1rem;">
+                        <div style="font-size:0.8rem; color:#94a3b8;">合計データ量（Byte 換算）：</div>
+                        <div id="calcTotalBytes" class="big-byte-num">10,584,000 Byte</div>
+                        <div id="calcMegaBytes" style="font-size:0.95rem; font-weight:800; color:#fde047; margin-top:0.2rem;">
+                            約 10.58 MB（10進換算） ／ 約 10.09 MiB（2進換算）
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button class="wave-btn" onclick="applyAudioPreset(2, 1, 2, 60)" type="button">💿 音楽CD音質（1分）</button>
+                        <button class="wave-btn" onclick="applyAudioPreset(0, 0, 1, 60)" type="button">📞 固定電話音質（1分）</button>
+                        <button class="wave-btn" onclick="applyAudioPreset(3, 2, 2, 60)" type="button">🎧 ハイレゾ音質（1分）</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="explain-banner">
+            <span>💡</span>
+            <span id="explainBannerText">標本化頻度や量子化ビット数を下げて「▶ デジタル化後の音」を聴くと、階段状の段差（量子化ノイズ）によってザラザラした機械音に変化する様子を体感できます！</span>
+        </div>
+
+    </div>
+</main>
+
+<section class="summary-section">
+    <div class="summary-card">
+        <div class="summary-col">
+            <h3>1. 標本化（サンプリング）と標本化定理</h3>
+            <p>一定の時間間隔で音の波の高さを測定することです。1秒間の測定回数を<strong>標本化周波数（Hz）</strong>といいます。元の音を正しく再現するには、<strong>記録したい最高周波数の2倍を超える標本化周波数</strong>が必要です（音楽CDは人間の可聴域約20kHzの2倍以上の <strong>44.1kHz</strong>）。</p>
+        </div>
+        <div class="summary-col">
+            <h3>2. 量子化と量子化ビット数</h3>
+            <p>標本化で測った高さを、あらかじめ決めた段階の整数値に丸める処理です。量子化ビット数が <code>n</code> ビットなら <strong><code>2ⁿ</code> 段階</strong>で表現できます（音楽CDは16ビット＝<strong>65,536段階</strong>）。段階が粗いと元の波とのズレ（<strong>量子化誤差</strong>）が大きくなります。</p>
+        </div>
+        <div class="summary-col">
+            <h3>3. 符号化とデータ量の公式</h3>
+            <p>量子化した整数値を2進数に直すのが符号化です。非圧縮音声のデータ量は、<strong><code>標本化周波数(Hz) × 量子化ビット数(bit) × チャンネル数 × 時間(秒)</code></strong>（単位：bit）で求められ、8で割るとバイト（Byte）になります。</p>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    // =========================================================
+    // タブ1：波形の標本化・量子化・符号化 ＆ Web Audio API 試聴
+    // =========================================================
+    const sampleSlider = document.getElementById('sampleSlider');
+    const quantSlider = document.getElementById('quantSlider');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const ctx = waveCanvas.getContext('2d');
+
+    let currentWaveType = 'sine';
+    let audioCtx = null;
+
+    function evalWave(t, type) {
+        // t: 0.0 .. 1.0 (1周期分) -> 戻り値: -1.0 .. +1.0
+        if (type === 'sine') {
+            return Math.sin(2 * Math.PI * t);
+        } else if (type === 'harmony') {
+            return 0.65 * Math.sin(2 * Math.PI * t) + 0.35 * Math.sin(2 * Math.PI * 3 * t);
+        } else {
+            // 三角波
+            return 2 * Math.abs(2 * (t - Math.floor(t + 0.5))) - 1;
+        }
+    }
+
+    function computeDigitalSamples() {
+        const numSamples = parseInt(sampleSlider.value, 10);
+        const qBits = parseInt(quantSlider.value, 10);
+        const levels = Math.pow(2, qBits);
+
+        const samples = [];
+        for (let i = 0; i < numSamples; i++) {
+            const t = i / numSamples;
+            const rawVal = evalWave(t, currentWaveType); // -1 .. +1
+            // 0.0 .. 1.0 に正規化
+            const norm = (rawVal + 1) / 2;
+            // 0 .. levels - 1 の整数に量子化
+            const qIndex = Math.min(levels - 1, Math.max(0, Math.round(norm * (levels - 1))));
+            // グラフ描画用の量子化後振幅 (-1 .. +1)
+            const qAmp = (qIndex / (levels - 1)) * 2 - 1;
+            const binStr = qIndex.toString(2).padStart(qBits, '0');
+
+            samples.push({
+                index: i,
+                t,
+                rawVal,
+                qIndex,
+                qAmp,
+                binStr
+            });
+        }
+        return { numSamples, qBits, levels, samples };
+    }
+
+    function renderWaveSimulation() {
+        const { numSamples, qBits, levels, samples } = computeDigitalSamples();
+
+        document.getElementById('sampleRateBadge').textContent = `${numSamples} 分割 / 周期`;
+        document.getElementById('quantBitsBadge').textContent = `${qBits} bit (${levels}段階)`;
+        document.getElementById('frameInfoText').textContent =
+            `1周期あたり: ${numSamples}標本 × ${qBits}bit = ${numSamples * qBits} bit`;
+
+        // キャンバス描画
+        const W = waveCanvas.width;
+        const H = waveCanvas.height;
+        const padL = 44;
+        const padR = 18;
+        const padT = 22;
+        const padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const midY = padT + plotH / 2;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // 量子化レベル（横の補助線と左ラベル）
+        for (let lv = 0; lv < levels; lv++) {
+            const ratio = lv / (levels - 1);
+            const y = padT + plotH * (1 - ratio);
+            ctx.strokeStyle = lv === Math.floor(levels / 2) ? 'rgba(148,163,184,0.45)' : 'rgba(51,65,85,0.55)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(W - padR, y);
+            ctx.stroke();
+
+            if (levels <= 16 || lv % 4 === 0 || lv === levels - 1) {
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 11px monospace';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(lv), padL - 6, y);
+            }
+        }
+
+        // 標本化の縦線
+        samples.forEach(s => {
+            const x = padL + s.t * plotW;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, padT);
+            ctx.lineTo(x, padT + plotH);
+            ctx.stroke();
+        });
+
+        // 1. 元のアナログ波形（なめらかな曲線）
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const steps = 300;
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const val = evalWave(t, currentWaveType);
+            const x = padL + t * plotW;
+            const y = midY - val * (plotH / 2);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // 2. 量子化後の階段波形（緑色）
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < samples.length; i++) {
+            const s = samples[i];
+            const x1 = padL + s.t * plotW;
+            const x2 = i + 1 < samples.length ? padL + samples[i + 1].t * plotW : padL + plotW;
+            const y = midY - s.qAmp * (plotH / 2);
+
+            if (i === 0) ctx.moveTo(x1, y);
+            else ctx.lineTo(x1, y);
+            ctx.lineTo(x2, y);
+        }
+        ctx.stroke();
+
+        // 3. 標本点（黄色い丸）と量子化点（緑色の丸）
+        samples.forEach(s => {
+            const x = padL + s.t * plotW;
+            const rawY = midY - s.rawVal * (plotH / 2);
+            const qY = midY - s.qAmp * (plotH / 2);
+
+            // 誤差の縦線
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x, rawY);
+            ctx.lineTo(x, qY);
+            ctx.stroke();
+
+            // アナログ標本点
+            ctx.beginPath();
+            ctx.arc(x, rawY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fill();
+
+            // 量子化確定点
+            ctx.beginPath();
+            ctx.arc(x, qY, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#10b981';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        });
+
+        // 符号化テーブル更新
+        const tbody = document.getElementById('sampleTableBody');
+        tbody.innerHTML = samples.map(s => `
+            <tr>
+                <td style="color:#94a3b8;">#${s.index + 1}</td>
+                <td style="color:#7dd3fc;">${s.rawVal.toFixed(2)}</td>
+                <td style="color:#fbbf24; font-weight:800;">${s.qIndex}</td>
+                <td style="color:#34d399; font-weight:800;">${s.binStr}</td>
+            </tr>
+        `).join('');
+
+        const bitStream = samples.map(s => s.binStr).join(' ');
+        document.getElementById('bitStreamFooter').textContent = `記録されるビット列: ${bitStream}`;
+    }
+
+    // Web Audio API による実際の音の再生（アナログ vs デジタル階段波形）
+    function playSound(isDigital) {
+        try {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const duration = 1.1; // 1.1秒間再生
+            const sampleRate = audioCtx.sampleRate;
+            const frameCount = Math.floor(sampleRate * duration);
+            const buffer = audioCtx.createBuffer(1, frameCount, sampleRate);
+            const data = buffer.getChannelData(0);
+
+            const baseFreq = 261.63; // ド（C4）の音
+            const numSamples = parseInt(sampleSlider.value, 10);
+            const qBits = parseInt(quantSlider.value, 10);
+            const levels = Math.pow(2, qBits);
+
+            for (let i = 0; i < frameCount; i++) {
+                const sec = i / sampleRate;
+                const phase = (sec * baseFreq) % 1;
+
+                // フェードイン・フェードアウトでプチプチ音防止
+                const env = Math.min(1, sec / 0.03) * Math.min(1, (duration - sec) / 0.05);
+
+                if (!isDigital) {
+                    data[i] = evalWave(phase, currentWaveType) * 0.25 * env;
+                } else {
+                    // 標本化＋量子化を再現した階段波形を生成
+                    const sIdx = Math.floor(phase * numSamples);
+                    const sPhase = sIdx / numSamples;
+                    const rawVal = evalWave(sPhase, currentWaveType);
+                    const norm = (rawVal + 1) / 2;
+                    const qIndex = Math.min(levels - 1, Math.max(0, Math.round(norm * (levels - 1))));
+                    const qAmp = (qIndex / (levels - 1)) * 2 - 1;
+                    data[i] = qAmp * 0.25 * env;
+                }
+            }
+
+            const src = audioCtx.createBufferSource();
+            src.buffer = buffer;
+            src.connect(audioCtx.destination);
+            src.start();
+        } catch (e) {
+            // 音声再生非対応環境でもエラーにしない
+        }
+    }
+
+    sampleSlider.addEventListener('input', renderWaveSimulation);
+    quantSlider.addEventListener('input', renderWaveSimulation);
+
+    document.querySelectorAll('[data-wave]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-wave]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentWaveType = btn.dataset.wave;
+            renderWaveSimulation();
+        });
+    });
+
+    document.getElementById('btnPlayAnalog').addEventListener('click', () => playSound(false));
+    document.getElementById('btnPlayDigital').addEventListener('click', () => playSound(true));
+
+    // =========================================================
+    // タブ2：音声データ量の計算シミュレーター
+    // =========================================================
+    const HZ_OPTIONS = [8000, 22050, 44100, 96000];
+    const BIT_OPTIONS = [8, 16, 24];
+    let currentChannels = 2;
+
+    const calcHzSlider = document.getElementById('calcHzSlider');
+    const calcBitSlider = document.getElementById('calcBitSlider');
+    const calcSecSlider = document.getElementById('calcSecSlider');
+
+    function updateAudioCalc() {
+        const hz = HZ_OPTIONS[parseInt(calcHzSlider.value, 10)];
+        const bits = BIT_OPTIONS[parseInt(calcBitSlider.value, 10)];
+        const sec = parseInt(calcSecSlider.value, 10);
+
+        document.getElementById('calcHzVal').textContent = `${hz.toLocaleString()} Hz`;
+        document.getElementById('calcBitVal').textContent = `${bits} bit (${Math.pow(2, bits).toLocaleString()}段階)`;
+        document.getElementById('calcChVal').textContent = currentChannels === 2 ? '2 ch（ステレオ）' : '1 ch（モノラル）';
+        document.getElementById('calcSecVal').textContent = `${sec} 秒`;
+
+        const totalBits = hz * bits * currentChannels * sec;
+        const totalBytes = totalBits / 8;
+        const mbDecimal = totalBytes / 1000000;
+        const mibBinary = totalBytes / (1024 * 1024);
+
+        document.getElementById('calcFormulaBox').innerHTML =
+            `${hz.toLocaleString()} Hz × ${bits} bit × ${currentChannels} ch × ${sec} 秒<br>` +
+            `= <strong>${totalBits.toLocaleString()} bit</strong><br>` +
+            `÷ 8 ＝ <strong>${totalBytes.toLocaleString()} Byte</strong>`;
+
+        document.getElementById('calcTotalBytes').textContent = `${totalBytes.toLocaleString()} Byte`;
+        document.getElementById('calcMegaBytes').textContent =
+            `約 ${mbDecimal.toFixed(2)} MB（10進換算） ／ 約 ${mibBinary.toFixed(2)} MiB（2進換算）`;
+    }
+
+    document.getElementById('btnCh1').addEventListener('click', () => {
+        currentChannels = 1;
+        document.getElementById('btnCh1').classList.add('active');
+        document.getElementById('btnCh2').classList.remove('active');
+        updateAudioCalc();
+    });
+
+    document.getElementById('btnCh2').addEventListener('click', () => {
+        currentChannels = 2;
+        document.getElementById('btnCh2').classList.add('active');
+        document.getElementById('btnCh1').classList.remove('active');
+        updateAudioCalc();
+    });
+
+    window.applyAudioPreset = function (hzIdx, bitIdx, ch, sec) {
+        calcHzSlider.value = hzIdx;
+        calcBitSlider.value = bitIdx;
+        calcSecSlider.value = sec;
+        currentChannels = ch;
+        document.getElementById('btnCh1').classList.toggle('active', ch === 1);
+        document.getElementById('btnCh2').classList.toggle('active', ch === 2);
+        updateAudioCalc();
+    };
+
+    calcHzSlider.addEventListener('input', updateAudioCalc);
+    calcBitSlider.addEventListener('input', updateAudioCalc);
+    calcSecSlider.addEventListener('input', updateAudioCalc);
+
+    // =========================================================
+    // タブ切替制御
+    // =========================================================
+    const tabWave = document.getElementById('tabWave');
+    const tabCalc = document.getElementById('tabCalc');
+    const stageWave = document.getElementById('stageWave');
+    const stageCalc = document.getElementById('stageCalc');
+
+    tabWave.addEventListener('click', () => {
+        tabWave.classList.add('active');
+        tabCalc.classList.remove('active');
+        stageWave.style.display = 'block';
+        stageCalc.style.display = 'none';
+        document.getElementById('explainBannerText').textContent =
+            '標本化頻度や量子化ビット数を下げて「▶ デジタル化後の音」を聴くと、階段状の段差（量子化ノイズ）によってザラザラした機械音に変化する様子を体感できます！';
+    });
+
+    tabCalc.addEventListener('click', () => {
+        tabCalc.classList.add('active');
+        tabWave.classList.remove('active');
+        stageCalc.style.display = 'block';
+        stageWave.style.display = 'none';
+        document.getElementById('explainBannerText').textContent =
+            '音楽CD（44,100Hz・16bit・ステレオ）の1分間は約10.58MBになります。実際のスマホやストリーミングではここからMP3やAACなどの圧縮技術でさらに小さくします。';
+    });
+
+    // 初期描画
+    renderWaveSimulation();
+    updateAudioCalc();
+})();
+</script>
+</body>
+</html>
