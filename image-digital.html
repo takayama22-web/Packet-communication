@@ -355,6 +355,12 @@
             border-color: #38bdf8;
         }
 
+        .preset-btn.active-mode {
+            background: #38bdf8;
+            color: #0f172a;
+            border-color: #38bdf8;
+        }
+
         .rgb-visual-card {
             background: #1e293b;
             border: 1px solid #334155;
@@ -417,27 +423,69 @@
         }
 
         /* -------------------------------------------------------
-           タブ3：ドット絵お絵かき ＆ 0/1符号化体験
+           タブ3：ドット絵お絵かき ＆ 0/1符号化体験（カラー対応）
         ------------------------------------------------------- */
+        .dot-mode-bar {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.85rem;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
         .pixel-art-layout {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 0.95fr 1.05fr;
             gap: 1.25rem;
             align-items: start;
         }
 
-        @media (max-width: 860px) {
+        @media (max-width: 920px) {
             .pixel-art-layout {
                 grid-template-columns: 1fr;
             }
+        }
+
+        .palette-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0.45rem;
+            margin: 0.65rem 0;
+            padding: 0.55rem;
+            background: #0f172a;
+            border-radius: 0.7rem;
+            border: 1px solid #334155;
+        }
+
+        .swatch-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 2px solid #475569;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.1s ease;
+        }
+
+        .swatch-btn.selected {
+            border: 3px solid #ffffff;
+            transform: scale(1.15);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
         }
 
         .grid-editor {
             display: grid;
             grid-template-columns: repeat(8, 1fr);
             gap: 4px;
-            max-width: 340px;
-            margin: 0.75rem auto;
+            max-width: 330px;
+            margin: 0.65rem auto;
             background: #334155;
             padding: 6px;
             border-radius: 0.75rem;
@@ -448,12 +496,8 @@
             background: #0f172a;
             border-radius: 4px;
             cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.08);
             transition: transform 0.08s ease;
-        }
-
-        .px-cell.active {
-            background: #38bdf8;
-            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
         }
 
         .px-cell:hover {
@@ -466,8 +510,9 @@
             border-radius: 0.8rem;
             padding: 0.85rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.95rem;
-            line-height: 1.7;
+            font-size: 0.85rem;
+            line-height: 1.75;
+            overflow-x: auto;
         }
 
         /* 下部解説バナー */
@@ -526,13 +571,13 @@
         <div>
             <span class="badge-tag">高校「情報I」情報のデジタル化（画像と色）</span>
             <h1>画像のデジタル化 ＆ 光の三原色（RGB）シミュレーター</h1>
-            <p class="header-sub">連続的な画像を「標本化・量子化・符号化」して0と1にする流れと、RGB（24ビット）の色表現を可視化します。</p>
+            <p class="header-sub">連続的な画像を「標本化・量子化・符号化」して0と1にする流れと、白黒・カラー画像のデータ表現を可視化します。</p>
         </div>
 
         <div class="mode-tabs">
             <button id="tabPipeline" class="tab-btn active" type="button">1. デジタル化の流れ（標本化→量子化→符号化）</button>
             <button id="tabRgb" class="tab-btn" type="button">2. 光の三原色（RGB・24ビットフルカラー）</button>
-            <button id="tabDot" class="tab-btn" type="button">3. ドット絵お絵かき ＆ 0/1符号化</button>
+            <button id="tabDot" class="tab-btn" type="button">3. ドット絵お絵かき ＆ 0/1符号化（白黒・カラー）</button>
         </div>
     </div>
 </header>
@@ -710,32 +755,52 @@
         </div>
 
         <!-- =======================================================
-             モード3：ドット絵お絵かき ＆ 0/1符号化体験
+             モード3：ドット絵お絵かき ＆ 0/1符号化体験（白黒・カラー対応）
         ======================================================= -->
         <div id="stageDot" class="dark-stage" style="display:none;">
+            <div class="dot-mode-bar">
+                <div style="font-size:0.88rem; font-weight:800; color:#38bdf8;">
+                    🎨 色表現のビット数を切り替え：
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
+                    <button id="btnColor1Bit" class="preset-btn active-mode" onclick="setDotColorMode('1bit')" type="button">
+                        1. 白黒2値（1bit / 画素）
+                    </button>
+                    <button id="btnColor3Bit" class="preset-btn" onclick="setDotColorMode('3bit')" type="button">
+                        2. 8色カラー（RGB各1bit ＝ 3bit / 画素）
+                    </button>
+                    <button id="btnColor24Bit" class="preset-btn" onclick="setDotColorMode('24bit')" type="button">
+                        3. 24bitフルカラー（RGB各8bit ＝ 24bit / 画素）
+                    </button>
+                </div>
+            </div>
+
             <div class="pixel-art-layout">
                 <div style="background:#1e293b; border:1px solid #334155; border-radius:0.95rem; padding:1rem; text-align:center;">
-                    <h3 style="font-size:0.98rem; color:#38bdf8; margin-bottom:0.35rem;">✏️ マス目をクリックしてドット絵を描こう（8×8画素・白黒2値）</h3>
-                    <p style="font-size:0.78rem; color:#cbd5e1;">光るマスが「1」、暗いマスが「0」として符号化されます。</p>
+                    <h3 id="dotEditorTitle" style="font-size:0.96rem; color:#38bdf8; margin-bottom:0.25rem;">✏️ マス目をクリックしてドット絵を描こう（白黒2値・1bit）</h3>
+                    <p id="dotEditorSub" style="font-size:0.78rem; color:#cbd5e1;">光るマスが「1」、暗いマスが「0」として符号化されます。</p>
+
+                    <!-- カラーパレット（3bit / 24bitモード時に表示） -->
+                    <div id="colorPaletteBar" class="palette-bar" style="display:none;"></div>
 
                     <div id="gridEditor" class="grid-editor"></div>
 
-                    <div style="display:flex; justify-content:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.65rem;">
+                    <div style="display:flex; justify-content:center; gap:0.45rem; flex-wrap:wrap; margin-top:0.65rem;">
                         <button class="preset-btn" onclick="loadDotPreset('heart')" type="button">❤️ ハート</button>
+                        <button class="preset-btn" onclick="loadDotPreset('flower')" type="button">🌷 お花（カラー向け）</button>
                         <button class="preset-btn" onclick="loadDotPreset('smile')" type="button">😊 スマイル</button>
-                        <button class="preset-btn" onclick="loadDotPreset('invader')" type="button">👾 インベーダー</button>
                         <button class="preset-btn" onclick="loadDotPreset('clear')" type="button">🗑️ すべて消去</button>
                     </div>
                 </div>
 
                 <div style="background:#1e293b; border:1px solid #334155; border-radius:0.95rem; padding:1rem;">
-                    <h3 style="font-size:0.98rem; color:#34d399; margin-bottom:0.35rem;">💻 コンピュータ内部に保存される符号化データ（64ビット）</h3>
-                    <p style="font-size:0.78rem; color:#cbd5e1; margin-bottom:0.65rem;">各行の8ビットを16進数2桁にまとめたものが右側のデータです。</p>
+                    <h3 id="dotDataTitle" style="font-size:0.96rem; color:#34d399; margin-bottom:0.25rem;">💻 コンピュータ内部に保存される符号化データ（64ビット）</h3>
+                    <p id="dotDataSub" style="font-size:0.78rem; color:#cbd5e1; margin-bottom:0.65rem;">各行の8ビットを16進数2桁にまとめたものが右側のデータです。</p>
 
                     <div id="binaryMatrix" class="binary-matrix"></div>
 
-                    <div style="margin-top:0.75rem; background:#0f172a; border:1px solid #334155; border-radius:0.65rem; padding:0.65rem 0.85rem; font-size:0.82rem; color:#fde047;">
-                        📐 このドット絵のデータ量：<strong>8 × 8 画素 × 1 bit ＝ 64 bit（8 Byte）</strong>
+                    <div id="dotSizeSummary" style="margin-top:0.75rem; background:#0f172a; border:1px solid #334155; border-radius:0.65rem; padding:0.65rem 0.85rem; font-size:0.84rem; color:#fde047;">
+                        📐 この画像のデータ量：<strong>8 × 8 画素 × 1 bit ＝ 64 bit（8 Byte）</strong>
                     </div>
                 </div>
             </div>
@@ -1021,11 +1086,7 @@
                 editor.appendChild(cell);
             }
             const hexVal = parseInt(rowStr, 2).toString(16).toUpperCase().padStart(2, '0');
-            const coloredBits = rowStr.split('').map(b =>
-                b === '1'
-                    ? '<span style="color:#38bdf8;font-weight:900;">1</span>'
-                    : '<span style="color:#64748b;">0</span>'
-            ).join('');
+            const coloredBits = rowStr.replace(/1/g, '<span style="color:#38bdf8;font-weight:900;">1</span>').replace(/0/g, '<span style="color:#64748b;">0</span>');
             htmlLines.push(`<div>行${r + 1}: ${coloredBits}  <span style="color:#fbbf24;">→ 16進数: ${hexVal}</span></div>`);
         }
         matrixBox.innerHTML = htmlLines.join('');
@@ -1039,10 +1100,267 @@
     // =========================================================
     // タブ切替制御
     // =========================================================
+    // モード3：ドット絵お絵かき ＆ 0/1符号化体験（白黒・3bitカラー・24bitフルカラー）
+    // =========================================================
+    const COLORS_3BIT = [
+        { bits: '000', name: '黒', hex: '#0F172A', css: '#0f172a' },
+        { bits: '100', name: '赤', hex: '#EF4444', css: '#ef4444' },
+        { bits: '010', name: '緑', hex: '#22C55E', css: '#22c55e' },
+        { bits: '001', name: '青', hex: '#3B82F6', css: '#3b82f6' },
+        { bits: '110', name: '黄', hex: '#EAB308', css: '#eab308' },
+        { bits: '011', name: '水色', hex: '#06B6D4', css: '#06b6d4' },
+        { bits: '101', name: '紫', hex: '#EC4899', css: '#ec4899' },
+        { bits: '111', name: '白', hex: '#FFFFFF', css: '#ffffff' }
+    ];
+
+    const COLORS_24BIT = [
+        { name: '背景(黒)', hex: '#0F172A' },
+        { name: '赤', hex: '#FF0000' },
+        { name: 'オレンジ', hex: '#FF8000' },
+        { name: '黄色', hex: '#FFFF00' },
+        { name: '黄緑', hex: '#22C55E' },
+        { name: '水色', hex: '#38BDF8' },
+        { name: '青', hex: '#2563EB' },
+        { name: 'ピンク', hex: '#F472B6' },
+        { name: '白', hex: '#FFFFFF' }
+    ];
+
+    let dotColorMode = '1bit'; // '1bit' | '3bit' | '24bit'
+    let selected3BitIdx = 1; // デフォルト赤
+    let selected24BitHex = '#FF8000'; // デフォルトオレンジ
+
+    let grid1Bit = Array.from({ length: 8 }, () => Array(8).fill(0));
+    let grid3Bit = Array.from({ length: 8 }, () => Array(8).fill(0));
+    let grid24Bit = Array.from({ length: 8 }, () => Array(8).fill('#0F172A'));
+
+    function renderPaletteBar() {
+        const bar = document.getElementById('colorPaletteBar');
+        if (dotColorMode === '1bit') {
+            bar.style.display = 'none';
+            return;
+        }
+        bar.style.display = 'flex';
+        bar.innerHTML = '';
+
+        if (dotColorMode === '3bit') {
+            COLORS_3BIT.forEach((c, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'swatch-btn' + (selected3BitIdx === idx ? ' selected' : '');
+                btn.style.backgroundColor = c.css;
+                btn.title = `${c.name} (RGB=${c.bits})`;
+                btn.addEventListener('click', () => {
+                    selected3BitIdx = idx;
+                    renderPaletteBar();
+                });
+                bar.appendChild(btn);
+            });
+            const info = document.createElement('span');
+            info.style.cssText = 'font-size:0.78rem; color:#fde047; font-family:monospace; margin-left:0.4rem;';
+            info.textContent = `選択中: ${COLORS_3BIT[selected3BitIdx].name} (RGB=${COLORS_3BIT[selected3BitIdx].bits})`;
+            bar.appendChild(info);
+        } else {
+            COLORS_24BIT.forEach((c) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'swatch-btn' + (selected24BitHex === c.hex ? ' selected' : '');
+                btn.style.backgroundColor = c.hex;
+                btn.title = `${c.name} (${c.hex})`;
+                btn.addEventListener('click', () => {
+                    selected24BitHex = c.hex;
+                    renderPaletteBar();
+                });
+                bar.appendChild(btn);
+            });
+
+            const picker = document.createElement('input');
+            picker.type = 'color';
+            picker.value = selected24BitHex;
+            picker.style.cssText = 'width:32px; height:30px; border:none; background:transparent; cursor:pointer;';
+            picker.title = '好きなRGB色を自由に選択';
+            picker.addEventListener('input', (e) => {
+                selected24BitHex = e.target.value.toUpperCase();
+                renderPaletteBar();
+            });
+            bar.appendChild(picker);
+
+            const info = document.createElement('span');
+            info.style.cssText = 'font-size:0.78rem; color:#fde047; font-family:monospace; margin-left:0.4rem;';
+            info.textContent = `選択色: ${selected24BitHex}`;
+            bar.appendChild(info);
+        }
+    }
+
+    function renderDotEditor() {
+        const editor = document.getElementById('gridEditor');
+        const matrixBox = document.getElementById('binaryMatrix');
+        editor.innerHTML = '';
+
+        let htmlLines = [];
+
+        for (let r = 0; r < 8; r++) {
+            if (dotColorMode === '1bit') {
+                let rowStr = '';
+                for (let c = 0; c < 8; c++) {
+                    const val = grid1Bit[r][c];
+                    rowStr += val;
+                    const cell = document.createElement('div');
+                    cell.className = 'px-cell';
+                    cell.style.backgroundColor = val ? '#38bdf8' : '#0f172a';
+                    cell.addEventListener('click', () => {
+                        grid1Bit[r][c] = grid1Bit[r][c] ? 0 : 1;
+                        renderDotEditor();
+                    });
+                    editor.appendChild(cell);
+                }
+                const hexVal = parseInt(rowStr, 2).toString(16).toUpperCase().padStart(2, '0');
+                const coloredBits = rowStr.split('').map(b =>
+                    b === '1'
+                        ? '<span style="color:#38bdf8;font-weight:900;">1</span>'
+                        : '<span style="color:#64748b;">0</span>'
+                ).join('');
+                htmlLines.push(`<div>行${r + 1}: ${coloredBits}  <span style="color:#fbbf24;">→ 16進数: ${hexVal}</span></div>`);
+
+            } else if (dotColorMode === '3bit') {
+                let rowBitsList = [];
+                for (let c = 0; c < 8; c++) {
+                    const colorIdx = grid3Bit[r][c];
+                    const cObj = COLORS_3BIT[colorIdx];
+                    const cell = document.createElement('div');
+                    cell.className = 'px-cell';
+                    cell.style.backgroundColor = cObj.css;
+                    cell.addEventListener('click', () => {
+                        grid3Bit[r][c] = selected3BitIdx;
+                        renderDotEditor();
+                    });
+                    editor.appendChild(cell);
+
+                    const b = cObj.bits;
+                    rowBitsList.push(
+                        `<span style="color:#f87171;">${b[0]}</span><span style="color:#4ade80;">${b[1]}</span><span style="color:#60a5fa;">${b[2]}</span>`
+                    );
+                }
+                htmlLines.push(`<div>行${r + 1}: ${rowBitsList.join(' ')}</div>`);
+
+            } else {
+                let hexTokens = [];
+                for (let c = 0; c < 8; c++) {
+                    const hex = grid24Bit[r][c];
+                    const cell = document.createElement('div');
+                    cell.className = 'px-cell';
+                    cell.style.backgroundColor = hex;
+                    cell.addEventListener('click', () => {
+                        grid24Bit[r][c] = selected24BitHex;
+                        renderDotEditor();
+                    });
+                    editor.appendChild(cell);
+
+                    const cleanHex = hex.replace('#', '');
+                    hexTokens.push(`<span style="color:${hex === '#0F172A' ? '#64748b' : '#fde047'};">${cleanHex}</span>`);
+                }
+                htmlLines.push(`<div>行${r + 1}: ${hexTokens.join(' ')}</div>`);
+            }
+        }
+
+        matrixBox.innerHTML = htmlLines.join('');
+    }
+
+    window.setDotColorMode = function (mode) {
+        dotColorMode = mode;
+        document.getElementById('btnColor1Bit').classList.toggle('active-mode', mode === '1bit');
+        document.getElementById('btnColor3Bit').classList.toggle('active-mode', mode === '3bit');
+        document.getElementById('btnColor24Bit').classList.toggle('active-mode', mode === '24bit');
+
+        const title = document.getElementById('dotEditorTitle');
+        const sub = document.getElementById('dotEditorSub');
+        const dTitle = document.getElementById('dotDataTitle');
+        const dSub = document.getElementById('dotDataSub');
+        const sizeBox = document.getElementById('dotSizeSummary');
+
+        if (mode === '1bit') {
+            title.textContent = '✏️ マス目をクリックしてドット絵を描こう（白黒2値・1bit）';
+            sub.textContent = '光るマスが「1」、暗いマスが「0」として符号化されます。';
+            dTitle.textContent = '💻 コンピュータ内部に保存される符号化データ（合計 64 bit）';
+            dSub.textContent = '1画素あたり1ビット（0か1）で記録されます。';
+            sizeBox.innerHTML = '📐 この画像のデータ量：<strong>8 × 8 画素 × 1 bit ＝ 64 bit（8 Byte）</strong>';
+        } else if (mode === '3bit') {
+            title.textContent = '🎨 8色パレットを選んで塗ろう（RGB各1bit ＝ 3bitカラー）';
+            sub.textContent = '1マスごとに「赤(R)・緑(G)・青(B)」のON/OFF（3桁の2進数）が記録されます。';
+            dTitle.textContent = '💻 符号化データ（3bit × 64画素 ＝ 合計 192 bit）';
+            dSub.textContent = '赤・緑・青の3ビットずつ（例：黄=110、白=111）で8色を表現します。';
+            sizeBox.innerHTML = '📐 この画像のデータ量：<strong>8 × 8 画素 × 3 bit ＝ 192 bit（24 Byte）</strong> ※白黒の3倍！';
+        } else {
+            title.textContent = '🌈 フルカラーパレットで塗ろう（RGB各8bit ＝ 24bitカラー）';
+            sub.textContent = '1マスごとにR(8bit)・G(8bit)・B(8bit)の計24ビット（16進数6桁）が記録されます。';
+            dTitle.textContent = '💻 符号化データ（24bit × 64画素 ＝ 合計 1,536 bit）';
+            dSub.textContent = '1マスにつき16進数6桁（24ビット分の0と1）が必要です。';
+            sizeBox.innerHTML = '📐 この画像のデータ量：<strong>8 × 8 画素 × 24 bit ＝ 1,536 bit（192 Byte）</strong> ※白黒の24倍！';
+        }
+
+        renderPaletteBar();
+        renderDotEditor();
+    };
+
+    window.loadDotPreset = function (name) {
+        if (name === 'clear') {
+            grid1Bit = Array.from({ length: 8 }, () => Array(8).fill(0));
+            grid3Bit = Array.from({ length: 8 }, () => Array(8).fill(0));
+            grid24Bit = Array.from({ length: 8 }, () => Array(8).fill('#0F172A'));
+        } else if (name === 'heart') {
+            const h = [
+                [0,1,1,0,0,1,1,0],
+                [1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1],
+                [0,1,1,1,1,1,1,0],
+                [0,0,1,1,1,1,0,0],
+                [0,0,0,1,1,0,0,0],
+                [0,0,0,0,0,0,0,0]
+            ];
+            grid1Bit = h.map(r => [...r]);
+            grid3Bit = h.map(r => r.map(v => v ? 1 : 0)); // 赤ハート
+            grid24Bit = h.map(r => r.map(v => v ? '#EF4444' : '#0F172A'));
+        } else if (name === 'flower') {
+            // チューリップ（3bit index: 0黒, 1赤, 2緑, 4黄）
+            const f3 = [
+                [0,1,0,1,0,1,0,0],
+                [0,1,1,1,1,1,0,0],
+                [0,1,1,4,1,1,0,0],
+                [0,0,1,1,1,0,0,0],
+                [0,0,0,2,0,0,0,0],
+                [0,2,0,2,0,2,0,0],
+                [0,0,2,2,2,0,0,0],
+                [0,0,0,2,0,0,0,0]
+            ];
+            grid3Bit = f3.map(r => [...r]);
+            grid1Bit = f3.map(r => r.map(v => v > 0 ? 1 : 0));
+            const map24 = { 0: '#0F172A', 1: '#F43F5E', 2: '#22C55E', 4: '#FACC15' };
+            grid24Bit = f3.map(r => r.map(v => map24[v]));
+        } else if (name === 'smile') {
+            const s = [
+                [0,0,1,1,1,1,0,0],
+                [0,1,0,0,0,0,1,0],
+                [1,0,1,0,0,1,0,1],
+                [1,0,0,0,0,0,0,1],
+                [1,0,1,0,0,1,0,1],
+                [1,0,0,1,1,0,0,1],
+                [0,1,0,0,0,0,1,0],
+                [0,0,1,1,1,1,0,0]
+            ];
+            grid1Bit = s.map(r => [...r]);
+            grid3Bit = s.map(r => r.map(v => v ? 4 : 0)); // 黄色スマイル
+            grid24Bit = s.map(r => r.map(v => v ? '#FACC15' : '#0F172A'));
+        }
+        renderDotEditor();
+    };
+
+    // =========================================================
+    // タブ切替制御
+    // =========================================================
     const tabs = {
         pipeline: { btn: document.getElementById('tabPipeline'), stage: document.getElementById('stagePipeline'), text: '連続的なアナログ画像をコンピュータで扱うには、①マス目に区切る（標本化）→ ②段階的な数値に直す（量子化）→ ③0と1の2進数にする（符号化）の3段階を経ます。' },
         rgb: { btn: document.getElementById('tabRgb'), stage: document.getElementById('stageRgb'), text: 'ディスプレイやスマホの画面は、小さな赤(R)・緑(G)・青(B)の光の強さを0〜255（8ビットずつ・計24ビット）で調整し、加法混色によって約1,677万色を表現しています。' },
-        dot: { btn: document.getElementById('tabDot'), stage: document.getElementById('stageDot'), text: '白黒2値の画像（1ビット画像）では、1画素を「1（点灯）」か「0（消灯）」の1ビットで記録します。8×8画素なら合計64ビット（8バイト）のデータになります。' }
+        dot: { btn: document.getElementById('tabDot'), stage: document.getElementById('stageDot'), text: '同じ8×8画素の絵でも、白黒2値（1bit）なら64bit、8色カラー（3bit）なら192bit、フルカラー（24bit）なら1,536bitと、表現できる色数が増えるほどデータ量も比例して大きくなります。' }
     };
 
     Object.keys(tabs).forEach(key => {
@@ -1058,7 +1376,7 @@
     // 初期描画
     updatePipeline();
     updateRgb();
-    renderDotEditor();
+    loadDotPreset('flower');
 })();
 </script>
 </body>
