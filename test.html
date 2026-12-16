@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校感染症 出席停止日数・登校（登園）可能日計算ナビ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        skysoft: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムスクロールバー（タイムライン横スクロール用） */
+        .timeline-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+        .timeline-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .timeline-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .timeline-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 日付入力のアイコン視認性向上 */
+        input[type="date"] {
+            position: relative;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 6px;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            background-color: #f1f5f9;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-medical-100 selection:text-medical-900">
+
+    <!-- ヘッダー -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medical-500 to-skysoft-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <i data-lucide="calendar-heart" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="inline-block text-[11px] font-bold tracking-wider text-medical-700 bg-medical-50 px-2 py-0.5 rounded-full border border-medical-200 mb-0.5">
+                        学校保健安全法施行規則 準拠
+                    </span>
+                    <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">
+                        感染症 出席停止・登校可能日計算ナビ
+                    </h1>
+                </div>
+            </div>
+            <button onclick="resetToToday()" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-medical-700 bg-slate-100 hover:bg-medical-50 px-3 py-2 rounded-lg transition-colors">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                日付をリセット
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- ステップ1：感染症の選択 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-full bg-medical-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">1</span>
+                    <h2 class="text-lg font-bold text-slate-900">診断された感染症を選択</h2>
+                </div>
+                <span id="disease-category-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-skysoft-50 text-skysoft-700 border border-skysoft-200">
+                    第二種感染症
+                </span>
+            </div>
+
+            <!-- よく選ばれる感染症クイックボタン -->
+            <div class="mb-3">
+                <p class="text-xs font-medium text-slate-500 mb-2">よく選択される感染症（クイック選択）：</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="quick-disease-buttons">
+                    <!-- JSで動的に生成 -->
+                </div>
+            </div>
+
+            <!-- すべての感染症プルダウン -->
+            <div class="mt-4 pt-4 border-t border-slate-100">
+                <label for="disease-select" class="block text-xs font-bold text-slate-600 mb-1.5">
+                    すべての感染症一覧から選ぶ（プルダウン）：
+                </label>
+                <div class="relative">
+                    <select id="disease-select" class="w-full appearance-none bg-slate-50 hover:bg-slate-100/80 border border-slate-300 text-slate-900 text-sm sm:text-base font-bold rounded-xl px-4 py-3.5 pr-10 focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500 transition-all cursor-pointer">
+                        <!-- JSでオプションを挿入 -->
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
+                        <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 選択された感染症の法的基準サマリー -->
+            <div class="mt-4 bg-medical-50/70 border border-medical-200/80 rounded-xl p-4 flex items-start gap-3">
+                <div class="p-2 bg-white rounded-lg text-medical-600 shadow-2xs shrink-0 mt-0.5">
+                    <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                </div>
+                <div class="text-sm">
+                    <p class="font-bold text-medical-900 mb-0.5" id="rule-title">出席停止の基準</p>
+                    <p class="text-slate-700 leading-relaxed" id="rule-summary"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ステップ2：日付の入力 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-full bg-medical-600 text-white font-bold text-sm flex items-center justify-center shadow-xs">2</span>
+                    <h2 class="text-lg font-bold text-slate-900">発症日・解熱日などを入力</h2>
+                </div>
+                <span class="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                    ※当日は「0日目」
+                </span>
+            </div>
+
+            <!-- 動的フォームコンテナ -->
+            <div id="date-inputs-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                <!-- 発症日入力ブロック -->
+                <div id="onset-group" class="bg-slate-50 rounded-xl p-4 border border-slate-200 transition-all">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="onset-date" id="onset-label" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            発症日（発熱や症状が出た日）
+                        </label>
+                        <span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">0日目</span>
+                    </div>
+                    <p id="onset-desc" class="text-xs text-slate-500 mb-3">発熱や咳・のどの痛みなどの症状が最初に現れた日</p>
+                    <input type="date" id="onset-date" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500">
+                    <!-- クイック日付ボタン -->
+                    <div class="flex flex-wrap gap-1.5 mt-2.5">
+                        <button type="button" onclick="setQuickDate('onset-date', -5)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">5日前</button>
+                        <button type="button" onclick="setQuickDate('onset-date', -4)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">4日前</button>
+                        <button type="button" onclick="setQuickDate('onset-date', -3)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">3日前</button>
+                        <button type="button" onclick="setQuickDate('onset-date', -2)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">一昨日</button>
+                        <button type="button" onclick="setQuickDate('onset-date', -1)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">昨日</button>
+                        <button type="button" onclick="setQuickDate('onset-date', 0)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">今日</button>
+                    </div>
+                </div>
+
+                <!-- 解熱日・症状軽快日入力ブロック -->
+                <div id="recovery-group" class="bg-slate-50 rounded-xl p-4 border border-slate-200 transition-all">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="recovery-date" id="recovery-label" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-skysoft-500"></span>
+                            解熱日（平熱に戻った日）
+                        </label>
+                        <span class="text-[11px] font-bold text-skysoft-700 bg-skysoft-50 px-2 py-0.5 rounded border border-skysoft-200">0日目</span>
+                    </div>
+                    <p id="recovery-desc" class="text-xs text-slate-500 mb-3">解熱剤を使わずに一日中平熱（37.5℃未満目安）で過ごせた日</p>
+                    <input type="date" id="recovery-date" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-medical-500 focus:border-medical-500">
+                    <!-- クイック日付ボタン -->
+                    <div class="flex flex-wrap gap-1.5 mt-2.5">
+                        <button type="button" onclick="setQuickDate('recovery-date', -3)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">3日前</button>
+                        <button type="button" onclick="setQuickDate('recovery-date', -2)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">一昨日</button>
+                        <button type="button" onclick="setQuickDate('recovery-date', -1)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">昨日</button>
+                        <button type="button" onclick="setQuickDate('recovery-date', 0)" class="text-xs bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">今日</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- バリデーションエラーメッセージ -->
+            <div id="validation-error" class="hidden mt-4 bg-rose-50 border-l-4 border-rose-500 text-rose-800 p-4 rounded-r-xl flex items-start gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+                <div class="text-sm">
+                    <p class="font-bold">日付の入力内容を確認してください</p>
+                    <p id="validation-error-text" class="mt-0.5 text-rose-700"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ステップ3：計算結果・ビジュアルタイムライン -->
+        <section id="result-section" class="bg-white rounded-2xl shadow-md border-2 border-medical-500/30 overflow-hidden">
+            <!-- 結果メインバナー -->
+            <div class="bg-gradient-to-r from-medical-600 via-medical-600 to-skysoft-600 p-6 sm:p-8 text-white text-center relative overflow-hidden">
+                <!-- 装飾背景円 -->
+                <div class="absolute -top-12 -right-12 w-40 h-40 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+                <div class="absolute -bottom-12 -left-12 w-36 h-36 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <span id="result-badge" class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-xs text-white text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full mb-3">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        最短の登校（登園）可能日
+                    </span>
+
+                    <!-- 日付計算可能な場合のメイン表示 -->
+                    <div id="calculated-date-display">
+                        <div class="text-3xl sm:text-5xl font-black tracking-tight my-1 drop-shadow-xs" id="return-date-main">
+                            --月--日（-）から登校可能
+                        </div>
+                        <p class="text-medical-50 text-sm sm:text-base font-medium mt-2" id="suspension-period-text">
+                            出席停止期間：--月--日（-）〜 --月--日（-）
+                        </p>
+                    </div>
+
+                    <!-- 医師の判断・症状消失基準のみの場合の表示 -->
+                    <div id="doctor-judgment-display" class="hidden">
+                        <div class="text-2xl sm:text-3xl font-black tracking-tight my-2" id="doctor-judgment-title">
+                            医師が「感染のおそれがない」と認めるまで出席停止
+                        </div>
+                        <p class="text-medical-50 text-sm sm:text-base font-medium mt-1" id="doctor-judgment-sub">
+                            ※具体的な日数の定めはなく、症状の回復と医師の診断により決定します
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 条件比較サマリー（2条件がある場合など） -->
+            <div id="condition-comparison-box" class="p-5 sm:p-6 bg-slate-50/70 border-b border-slate-200">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                    <i data-lucide="git-merge" class="w-4 h-4 text-medical-600"></i>
+                    2つの条件の判定内訳（遅い方の日付が適用されます）
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="condition-cards">
+                    <!-- JSで動的生成 -->
+                </div>
+            </div>
+
+            <!-- ビジュアルタイムライン（経過日数カウント表） -->
+            <div id="timeline-wrapper" class="p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="calendar-days" class="w-5 h-5 text-medical-600"></i>
+                            経過日数のカウント表（ビジュアルタイムライン）
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            発症日・解熱日を「0日目」として数え、すべての条件を満たした翌日から登校できます。
+                        </p>
+                    </div>
+                    <!-- 凡例 -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-medium bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span>発症基準</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-skysoft-500 inline-block"></span>解熱/軽快基準</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span>登校可能日</span>
+                    </div>
+                </div>
+
+                <!-- 横スクロール可能なタイムラインカード群 -->
+                <div class="timeline-scroll overflow-x-auto pb-3">
+                    <div id="timeline-grid" class="inline-flex gap-2.5 min-w-full">
+                        <!-- JSで日ごとのカードを生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 医師の判断基準の感染症向けガイダンス（該当感染症のみ表示） -->
+            <div id="symptom-guide-box" class="hidden p-5 sm:p-6">
+                <div class="bg-skysoft-50/70 border border-skysoft-200 rounded-xl p-5">
+                    <h3 class="text-base font-bold text-skysoft-900 flex items-center gap-2 mb-3">
+                        <i data-lucide="stethoscope" class="w-5 h-5 text-skysoft-600"></i>
+                        登校（登園）の目安と確認ポイント
+                    </h3>
+                    <div id="symptom-guide-content" class="text-sm text-slate-700 space-y-2.5 leading-relaxed">
+                        <!-- JSで挿入 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 結果をコピーするアクションバー -->
+            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs text-slate-500">
+                    家族への共有や学校・園への連絡メモに計算結果をコピーできます
+                </p>
+                <button type="button" onclick="copyResultText()" id="copy-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-medical-50 text-medical-700 font-bold text-sm px-4 py-2.5 rounded-xl border border-medical-300 shadow-2xs transition-all cursor-pointer">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span id="copy-btn-text">計算結果をコピーする</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ステップ4：日数の数え方図解＆注意事項（免責事項） -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 「0日目」ルールの解説カード -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-3">
+                    <span class="p-1.5 rounded-lg bg-amber-100 text-amber-700">
+                        <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    </span>
+                    なぜ「0日目」から数えるの？
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                    学校保健安全法における「〇日を経過するまで」という表現は、<strong>現象が起きた日（発症日・解熱日）を「0日目」</strong>として数え、その翌日から1日目、2日目…とカウントします。
+                </p>
+                <!-- ミニ図解 -->
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                    <p class="text-xs font-bold text-slate-700 mb-2">例：「解熱した後2日を経過するまで」の場合</p>
+                    <div class="grid grid-cols-4 gap-1.5 text-center text-xs">
+                        <div class="bg-skysoft-100 border border-skysoft-300 rounded-lg p-2">
+                            <div class="font-bold text-skysoft-800">解熱日</div>
+                            <div class="text-[11px] font-black text-skysoft-600 mt-0.5">0日目</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">休み</div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-lg p-2">
+                            <div class="font-bold text-slate-700">翌日</div>
+                            <div class="text-[11px] font-black text-slate-600 mt-0.5">1日目</div>
+                            <div class="text-[10px] text-rose-600 font-bold mt-0.5">出席停止</div>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-lg p-2">
+                            <div class="font-bold text-slate-700">2日後</div>
+                            <div class="text-[11px] font-black text-slate-600 mt-0.5">2日目</div>
+                            <div class="text-[10px] text-rose-600 font-bold mt-0.5">出席停止</div>
+                        </div>
+                        <div class="bg-emerald-100 border border-emerald-400 rounded-lg p-2">
+                            <div class="font-bold text-emerald-900">3日後</div>
+                            <div class="text-[11px] font-black text-emerald-700 mt-0.5">経過完了</div>
+                            <div class="text-[10px] text-emerald-700 font-bold mt-0.5">登校OK!</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 注意事項・免責事項カード -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-3">
+                    <span class="p-1.5 rounded-lg bg-rose-100 text-rose-700">
+                        <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    </span>
+                    ご利用上の注意・免責事項
+                </h3>
+                <ul class="text-xs sm:text-sm text-slate-600 space-y-2.5 leading-relaxed list-disc pl-4">
+                    <li>
+                        本アプリの計算結果は、<strong>学校保健安全法施行規則（第19条）</strong>に基づく一般的な基準の目安です。
+                    </li>
+                    <li>
+                        病状や合併症の有無によっては、基準日数を過ぎていても医師の判断で出席停止期間が延長される場合があります。
+                    </li>
+                    <li>
+                        学校や保育園・幼稚園によっては、登校（登園）時に<strong>「登校許可証明書（治癒証明書）」や「療養解除届」</strong>の提出が必要な場合があります。
+                    </li>
+                    <li class="font-bold text-slate-800">
+                        最終的な登校・登園の可否については、必ずかかりつけ医の診断および通学先の学校・園の指示に従ってください。
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="max-w-4xl mx-auto px-4 sm:px-6 py-8 text-center text-xs text-slate-400">
+        <p>学校保健安全法施行規則 第19条（出席停止の期間の基準）に基づく参考計算ツール</p>
+    </footer>
+
+    <!-- トースト通知用メッセージボックス -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toast-message">コピーしました</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 感染症マスターデータ（学校保健安全法施行規則 第19条準拠）
+        // ==========================================
+        const DISEASES = [
+            {
+                id: 'flu_student',
+                shortName: 'インフル（小学生以上）',
+                name: 'インフルエンザ（小学生・中学生・高校生以上）',
+                category: '第二種感染症',
+                quick: true,
+                calcType: 'both', // onset と recovery の両方が必要
+                onsetDays: 5,
+                recoveryDays: 2,
+                onsetLabel: '発症日（発熱などの症状が出た日）',
+                onsetDesc: '発熱や倦怠感、関節痛などの症状が最初に現れた日（0日目）',
+                recoveryLabel: '解熱日（平熱に下がった日）',
+                recoveryDesc: '解熱剤を使わずに一日中平熱で過ごせた日（0日目）',
+                ruleSummary: '「発症した後5日を経過し、かつ、解熱した後2日を経過するまで」出席停止となります。両方の条件を満たす遅い方の日付から登校可能です。',
+                extraNote: null
+            },
+            {
+                id: 'flu_infant',
+                shortName: 'インフル（幼児）',
+                name: 'インフルエンザ（幼児・未就学児）',
+                category: '第二種感染症（幼児特例）',
+                quick: true,
+                calcType: 'both',
+                onsetDays: 5,
+                recoveryDays: 3,
+                onsetLabel: '発症日（発熱などの症状が出た日）',
+                onsetDesc: '発熱や症状が最初に現れた日（0日目）',
+                recoveryLabel: '解熱日（平熱に下がった日）',
+                recoveryDesc: '解熱剤を使わずに一日中平熱で過ごせた日（0日目）',
+                ruleSummary: '幼児（保育園・幼稚園など）はウイルス排出期間が長いため、「発症した後5日を経過し、かつ、解熱した後3日を経過するまで」出席停止となります。',
+                extraNote: null
+            },
+            {
+                id: 'covid19',
+                shortName: '新型コロナ',
+                name: '新型コロナウイルス感染症（COVID-19）',
+                category: '第二種感染症',
+                quick: true,
+                calcType: 'both',
+                onsetDays: 5,
+                recoveryDays: 1,
+                onsetLabel: '発症日（発熱・咽頭痛などが出た日）',
+                onsetDesc: '発熱、のどの痛み、咳などの症状が最初に現れた日（0日目）',
+                recoveryLabel: '症状軽快日（熱が下がり症状が軽くなった日）',
+                recoveryDesc: '解熱剤を使用せずに解熱し、かつ呼吸器症状が改善傾向となった日（0日目）',
+                ruleSummary: '「発症した後5日を経過し、かつ、症状が軽快した後1日を経過するまで」出席停止となります。（無症状の場合は検体採取日を0日目として5日経過まで）',
+                extraNote: null
+            },
+            {
+                id: 'mumps',
+                shortName: 'おたふくかぜ',
+                name: '流行性耳下腺炎（おたふくかぜ）',
+                category: '第二種感染症',
+                quick: true,
+                calcType: 'onset_only',
+                onsetDays: 5,
+                recoveryDays: 0,
+                onsetLabel: '腫脹発現日（耳の下などが腫れ始めた日）',
+                onsetDesc: '耳下腺、顎下腺又は舌下腺の腫れが最初に現れた日（0日目）',
+                ruleSummary: '「耳下腺、顎下腺又は舌下腺の腫脹が発現した後5日を経過し、かつ、全身状態が良好になるまで」出席停止となります。',
+                extraNote: '5日を経過していても、まだ腫れや痛みが強く全身状態が良好でない場合は、医師の許可が出るまで休養が必要です。'
+            },
+            {
+                id: 'pharyngoconjunctival',
+                shortName: 'プール熱',
+                name: '咽頭結膜熱（プール熱）',
+                category: '第二種感染症',
+                quick: false,
+                calcType: 'recovery_only',
+                onsetDays: 0,
+                recoveryDays: 2,
+                recoveryLabel: '主要症状消退日（熱・のどの痛み・目の充血が消えた日）',
+                recoveryDesc: '発熱、咽頭炎、結膜炎のすべての主要症状がなくなった日（0日目）',
+                ruleSummary: '「主要症状が消退した後2日を経過するまで」出席停止となります。',
+                extraNote: '熱が下がっても、目の充血（結膜炎）やのどの痛みが残っている間は「主要症状が消退した」ことになりません。'
+            },
+            {
+                id: 'measles',
+                shortName: '麻しん（はしか）',
+                name: '麻しん（はしか）',
+                category: '第二種感染症',
+                quick: false,
+                calcType: 'recovery_only',
+                onsetDays: 0,
+                recoveryDays: 3,
+                recoveryLabel: '解熱日（熱が完全に下がった日）',
+                recoveryDesc: '二峰性の発熱が完全に収まり、平熱に戻った日（0日目）',
+                ruleSummary: '「解熱した後3日を経過するまで」出席停止となります。感染力が非常に強いため、必ず医師の診察を受けてから登校してください。',
+                extraNote: null
+            },
+            {
+                id: 'pertussis',
+                shortName: '百日咳',
+                name: '百日咳',
+                category: '第二種感染症',
+                quick: false,
+                calcType: 'antibiotic_5days',
+                onsetDays: 5,
+                recoveryDays: 0,
+                onsetLabel: '適正な抗菌薬（抗生物質）の治療開始日',
+                onsetDesc: '医師から処方された適正な抗菌性物質製剤を飲み始めた日（0日目）',
+                ruleSummary: '「特有の咳が消失するまで、又は5日間の適正な抗菌性物質製剤による治療が終了するまで」出席停止となります。',
+                extraNote: '抗菌薬による治療を行わない場合は、特有の咳が完全に消失するまで出席停止となります。必ず医師の登校許可を得てください。'
+            },
+            {
+                id: 'varicella',
+                shortName: '水ぼうそう',
+                name: '水痘（水ぼうそう）',
+                category: '第二種感染症',
+                quick: false,
+                calcType: 'doctor_only',
+                onsetLabel: '発しんが出始めた日（参考）',
+                onsetDesc: '水疱（水ぶくれ）が最初に現れた日',
+                ruleSummary: '「すべての発しんが痂皮化（かさぶたになること）するまで」出席停止となります。',
+                guideTitle: '水痘（水ぼうそう）の登校目安',
+                guidePoints: [
+                    'すべての発しん（水ぶくれ）が乾いて黒っぽい「かさぶた（痂皮化）」になるまで感染力があります。',
+                    '一般的には発しんが出始めてから<strong>5日〜7日程度</strong>かかりますが、個人差があります。',
+                    '登校・登園の際は、必ず小児科・皮膚科などの医師にすべての発しんがかさぶたになったことを確認してもらってください。'
+                ]
+            },
+            {
+                id: 'rubella',
+                shortName: '風しん（三日はしか）',
+                name: '風しん（三日はしか）',
+                category: '第二種感染症',
+                quick: false,
+                calcType: 'doctor_only',
+                onsetLabel: '発しんが出始めた日（参考）',
+                onsetDesc: '赤い発しんが最初に現れた日',
+                ruleSummary: '「発しんが消失するまで」出席停止となります。',
+                guideTitle: '風しんの登校目安',
+                guidePoints: [
+                    '全身の赤い発しんが完全に消えるまで出席停止となります。',
+                    '一般的には発しんが出てから<strong>3日〜5日程度</strong>で消失することが多いですが、個人差があります。',
+                    '発しんが消えたかどうかは、必ず医師の診察を受けて判断を仰いでください。'
+                ]
+            },
+            {
+                id: 'other_type3',
+                shortName: '溶連菌・胃腸炎・手足口病等',
+                name: 'その他の感染症（溶連菌・感染性胃腸炎・手足口病・ヘルパンギーナ・りんご病など）',
+                category: '第三種・その他の感染症',
+                quick: false,
+                calcType: 'doctor_only',
+                onsetLabel: '発症日（参考）',
+                onsetDesc: '症状が現れた日',
+                ruleSummary: '「病状により学校医その他の医師において感染のおそれがないと認めるまで」出席停止となる場合があります。',
+                guideTitle: '主な第三種・その他の感染症の登校目安',
+                guidePoints: [
+                    '<strong>溶連菌感染症：</strong>適正な抗菌薬を服用し始めてから24時間以上経過し、熱が下がって全身状態が良ければ登校可能となるのが一般的です（医師の指示に従ってください）。',
+                    '<strong>感染性胃腸炎（ノロウイルス・ロタウイルス等）：</strong>下痢・嘔吐などの主要症状が治まり、普段の食事がとれるようになるまで休養が必要です。',
+                    '<strong>手足口病・ヘルパンギーナ・伝染性紅斑（りんご病）：</strong>発熱や口腔内の水疱・潰瘍による食事摂取困難がなければ、全身状態に応じて登校可能です。',
+                    '※いずれも一律の日数制限はなく、<strong>医師の診断と学校・園の基準</strong>に従って登校日を決定します。'
+                ]
+            }
+        ];
+
+        // 曜日配列
+        const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+        // ==========================================
+        // 2. ユーティリティ関数
+        // ==========================================
+        
+        // YYYY-MM-DD 形式の文字列をローカルタイムの Date オブジェクトに変換
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        // Date オブジェクトを YYYY-MM-DD 形式にフォーマット
+        function formatInputDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // Date オブジェクトに日数を加算した新しい Date を返す
+        function addDays(date, days) {
+            const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            result.setDate(result.getDate() + days);
+            return result;
+        }
+
+        // 2つの日付の差（date2 - date1）を日数で返す
+        function diffDays(date1, date2) {
+            const utc1 = Date.UTC(date1.getFullYear(), date1.getMonth(), date1.getDate());
+            const utc2 = Date.UTC(date2.getFullYear(), date2.getMonth(), date2.getDate());
+            return Math.floor((utc2 - utc1) / (1000 * 60 * 60 * 24));
+        }
+
+        // 日本語の日付表記（例: 12月16日（水））
+        function formatJpDate(date, includeYear = false) {
+            if (!date) return '--月--日（-）';
+            const y = date.getFullYear();
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            const w = WEEKDAYS[date.getDay()];
+            return includeYear ? `${y}年${m}月${d}日（${w}）` : `${m}月${d}日（${w}）`;
+        }
+
+        // 2つの日付のうち遅い方を返す
+        function maxDate(d1, d2) {
+            return d1.getTime() >= d2.getTime() ? d1 : d2;
+        }
+
+        // 2つの日付のうち早い方を返す
+        function minDate(d1, d2) {
+            return d1.getTime() <= d2.getTime() ? d1 : d2;
+        }
+
+        // 同じ日付かどうか判定
+        function isSameDay(d1, d2) {
+            return d1 && d2 &&
+                d1.getFullYear() === d2.getFullYear() &&
+                d1.getMonth() === d2.getMonth() &&
+                d1.getDate() === d2.getDate();
+        }
+
+        // ==========================================
+        // 3. UI初期化とイベント管理
+        // ==========================================
+        let currentDiseaseId = 'flu_student';
+        let lastCalculatedSummaryText = '';
+
+        function initApp() {
+            // プルダウンとクイックボタンの生成
+            const selectEl = document.getElementById('disease-select');
+            const quickContainer = document.getElementById('quick-disease-buttons');
+
+            DISEASES.forEach(d => {
+                // プルダウンオプション追加
+                const option = document.createElement('option');
+                option.value = d.id;
+                option.textContent = d.name;
+                selectEl.appendChild(option);
+
+                // クイックボタン追加
+                if (d.quick) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.id = d.id;
+                    btn.className = 'quick-disease-btn text-left px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all flex items-center justify-between cursor-pointer';
+                    btn.innerHTML = `
+                        <span class="truncate">${d.shortName}</span>
+                        <i data-lucide="check" class="w-4 h-4 shrink-0 check-icon hidden"></i>
+                    `;
+                    btn.addEventListener('click', () => selectDisease(d.id));
+                    quickContainer.appendChild(btn);
+                }
+            });
+
+            // 初期日付のセット（発症日：3日前、解熱日：昨日）
+            resetToToday(false);
+
+            // イベントリスナー登録
+            selectEl.addEventListener('change', (e) => selectDisease(e.target.value));
+            document.getElementById('onset-date').addEventListener('change', calculateAndRender);
+            document.getElementById('recovery-date').addEventListener('change', calculateAndRender);
+
+            // 初期選択実行
+            selectDisease('flu_student');
+            lucide.createIcons();
+        }
+
+        // 日付を初期状態（発症3日前・解熱昨日）にリセット
+        function resetToToday(shouldRender = true) {
+            const today = new Date();
+            const threeDaysAgo = addDays(today, -3);
+            const yesterday = addDays(today, -1);
+
+            document.getElementById('onset-date').value = formatInputDate(threeDaysAgo);
+            document.getElementById('recovery-date').value = formatInputDate(yesterday);
+
+            if (shouldRender) {
+                calculateAndRender();
+                showToast('日付を初期状態（3日前発症・昨日解熱）にリセットしました');
+            }
+        }
+
+        // クイック日付ボタン操作
+        function setQuickDate(inputId, offsetDays) {
+            const targetDate = addDays(new Date(), offsetDays);
+            document.getElementById(inputId).value = formatInputDate(targetDate);
+            calculateAndRender();
+        }
+
+        // 感染症選択時のUI切り替え
+        function selectDisease(diseaseId) {
+            currentDiseaseId = diseaseId;
+            const disease = DISEASES.find(d => d.id === diseaseId);
+            if (!disease) return;
+
+            // プルダウン同期
+            document.getElementById('disease-select').value = diseaseId;
+
+            // クイックボタンのアクティブ状態更新
+            document.querySelectorAll('.quick-disease-btn').forEach(btn => {
+                const isSelected = btn.dataset.id === diseaseId;
+                const icon = btn.querySelector('.check-icon');
+                if (isSelected) {
+                    btn.className = 'quick-disease-btn text-left px-3 py-2.5 rounded-xl border-2 border-medical-600 bg-medical-50 text-medical-900 text-xs sm:text-sm font-bold transition-all flex items-center justify-between shadow-2xs cursor-pointer';
+                    icon.classList.remove('hidden');
+                } else {
+                    btn.className = 'quick-disease-btn text-left px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-all flex items-center justify-between cursor-pointer';
+                    icon.classList.add('hidden');
+                }
+            });
+
+            // カテゴリバッジと法的基準テキスト更新
+            document.getElementById('disease-category-badge').textContent = disease.category;
+            document.getElementById('rule-title').textContent = `${disease.shortName} の出席停止基準`;
+            document.getElementById('rule-summary').textContent = disease.ruleSummary;
+
+            // 入力フォームの動的表示切替
+            const onsetGroup = document.getElementById('onset-group');
+            const recoveryGroup = document.getElementById('recovery-group');
+
+            if (disease.calcType === 'both') {
+                onsetGroup.classList.remove('hidden');
+                recoveryGroup.classList.remove('hidden');
+                updateOnsetLabels(disease);
+                updateRecoveryLabels(disease);
+            } else if (disease.calcType === 'onset_only' || disease.calcType === 'antibiotic_5days') {
+                onsetGroup.classList.remove('hidden');
+                recoveryGroup.classList.add('hidden');
+                updateOnsetLabels(disease);
+            } else if (disease.calcType === 'recovery_only') {
+                onsetGroup.classList.add('hidden');
+                recoveryGroup.classList.remove('hidden');
+                updateRecoveryLabels(disease);
+            } else if (disease.calcType === 'doctor_only') {
+                onsetGroup.classList.remove('hidden');
+                recoveryGroup.classList.add('hidden');
+                updateOnsetLabels(disease);
+            }
+
+            calculateAndRender();
+        }
+
+        function updateOnsetLabels(disease) {
+            document.getElementById('onset-label').innerHTML = `
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                ${disease.onsetLabel}
+            `;
+            document.getElementById('onset-desc').textContent = disease.onsetDesc || '';
+        }
+
+        function updateRecoveryLabels(disease) {
+            document.getElementById('recovery-label').innerHTML = `
+                <span class="w-2.5 h-2.5 rounded-full bg-skysoft-500"></span>
+                ${disease.recoveryLabel}
+            `;
+            document.getElementById('recovery-desc').textContent = disease.recoveryDesc || '';
+        }
+
+        // ==========================================
+        // 4. 出席停止期間計算＆タイムライン描画ロジック
+        // ==========================================
+        function calculateAndRender() {
+            const disease = DISEASES.find(d => d.id === currentDiseaseId);
+            const onsetDate = parseLocalDate(document.getElementById('onset-date').value);
+            const recoveryDate = parseLocalDate(document.getElementById('recovery-date').value);
+
+            const errorBox = document.getElementById('validation-error');
+            const errorText = document.getElementById('validation-error-text');
+            const calcDisplay = document.getElementById('calculated-date-display');
+            const docDisplay = document.getElementById('doctor-judgment-display');
+            const comparisonBox = document.getElementById('condition-comparison-box');
+            const timelineWrapper = document.getElementById('timeline-wrapper');
+            const symptomGuideBox = document.getElementById('symptom-guide-box');
+
+            // エラー初期化
+            errorBox.classList.add('hidden');
+
+            // 医師判断のみの感染症（水ぼうそう、風しん、第三種など）の場合
+            if (disease.calcType === 'doctor_only') {
+                calcDisplay.classList.add('hidden');
+                docDisplay.classList.remove('hidden');
+                comparisonBox.classList.add('hidden');
+                timelineWrapper.classList.add('hidden');
+                symptomGuideBox.classList.remove('hidden');
+
+                document.getElementById('result-badge').innerHTML = `
+                    <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                    出席停止の判定基準
+                `;
+                document.getElementById('doctor-judgment-title').textContent = disease.ruleSummary.replace(/「|」|出席停止となります。/g, '');
+                
+                // ガイドコンテンツ生成
+                const guideContent = document.getElementById('symptom-guide-content');
+                guideContent.innerHTML = disease.guidePoints.map(pt => `
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-skysoft-600 shrink-0 mt-1"></i>
+                        <p>${pt}</p>
+                    </div>
+                `).join('');
+
+                lastCalculatedSummaryText = `【${disease.name}】\n基準：${disease.ruleSummary}\n※医師が感染のおそれがないと認めるまで出席停止となります。`;
+                lucide.createIcons();
+                return;
+            }
+
+            // 日付計算モードの表示切り替え
+            calcDisplay.classList.remove('hidden');
+            docDisplay.classList.add('hidden');
+            symptomGuideBox.classList.add('hidden');
+            document.getElementById('result-badge').innerHTML = `
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                最短の登校（登園）可能日
+            `;
+
+            // バリデーションチェック
+            if (disease.calcType === 'both') {
+                if (!onsetDate || !recoveryDate) return;
+                if (recoveryDate.getTime() < onsetDate.getTime()) {
+                    errorBox.classList.remove('hidden');
+                    errorText.textContent = `解熱日・症状軽快日（${formatJpDate(recoveryDate)}）が発症日（${formatJpDate(onsetDate)}）より前の日付になっています。正しい日付を選択してください。`;
+                    return;
+                }
+            } else if (disease.calcType === 'onset_only' || disease.calcType === 'antibiotic_5days') {
+                if (!onsetDate) return;
+            } else if (disease.calcType === 'recovery_only') {
+                if (!recoveryDate) return;
+            }
+
+            // 各条件の完了日と登校可能日の算出
+            // ルール：基準日(0日目) + N日経過 = 基準日 + N日後 まで出席停止。翌日（基準日 + N + 1日）から登校可能。
+            let onsetEndDate = null;      // 発症基準の出席停止最終日（N日目）
+            let onsetReturnDate = null;   // 発症基準を満たす登校可能日（N+1日目）
+
+            let recoveryEndDate = null;   // 解熱基準の出席停止最終日（M日目）
+            let recoveryReturnDate = null;// 解熱基準を満たす登校可能日（M+1日目）
+
+            let finalReturnDate = null;   // 最終的な登校可能日
+            let startDate = null;         // 出席停止開始日
+
+            if (disease.calcType === 'both') {
+                onsetEndDate = addDays(onsetDate, disease.onsetDays);
+                onsetReturnDate = addDays(onsetDate, disease.onsetDays + 1);
+
+                recoveryEndDate = addDays(recoveryDate, disease.recoveryDays);
+                recoveryReturnDate = addDays(recoveryDate, disease.recoveryDays + 1);
+
+                finalReturnDate = maxDate(onsetReturnDate, recoveryReturnDate);
+                startDate = onsetDate;
+            } else if (disease.calcType === 'onset_only' || disease.calcType === 'antibiotic_5days') {
+                onsetEndDate = addDays(onsetDate, disease.onsetDays);
+                onsetReturnDate = addDays(onsetDate, disease.onsetDays + 1);
+                finalReturnDate = onsetReturnDate;
+                startDate = onsetDate;
+            } else if (disease.calcType === 'recovery_only') {
+                recoveryEndDate = addDays(recoveryDate, disease.recoveryDays);
+                recoveryReturnDate = addDays(recoveryDate, disease.recoveryDays + 1);
+                finalReturnDate = recoveryReturnDate;
+                startDate = recoveryDate;
+            }
+
+            const lastSuspensionDate = addDays(finalReturnDate, -1);
+            const totalSuspensionDays = diffDays(startDate, lastSuspensionDate) + 1;
+
+            // メイン結果表示の更新
+            document.getElementById('return-date-main').textContent = `${formatJpDate(finalReturnDate)}から登校可能`;
+            document.getElementById('suspension-period-text').textContent =
+                `出席停止期間：${formatJpDate(startDate)} 〜 ${formatJpDate(lastSuspensionDate)}（計${totalSuspensionDays}日間）`;
+
+            // 条件比較カードの描画
+            renderConditionCards(disease, {
+                onsetDate, onsetEndDate, onsetReturnDate,
+                recoveryDate, recoveryEndDate, recoveryReturnDate,
+                finalReturnDate
+            });
+
+            // ビジュアルタイムラインの描画
+            timelineWrapper.classList.remove('hidden');
+            renderTimeline(disease, {
+                startDate,
+                onsetDate, onsetEndDate, onsetReturnDate,
+                recoveryDate, recoveryEndDate, recoveryReturnDate,
+                finalReturnDate
+            });
+
+            // コピー用テキストの生成
+            lastCalculatedSummaryText = `【${disease.name}】\n` +
+                `最短の登校（登園）可能日：${formatJpDate(finalReturnDate, true)}\n` +
+                `出席停止期間：${formatJpDate(startDate)} 〜 ${formatJpDate(lastSuspensionDate)}（${totalSuspensionDays}日間）\n` +
+                (onsetDate ? `・発症日（0日目）：${formatJpDate(onsetDate)}\n` : '') +
+                (recoveryDate && (disease.calcType === 'both' || disease.calcType === 'recovery_only') ? `・解熱/軽快日（0日目）：${formatJpDate(recoveryDate)}\n` : '') +
+                `※学校保健安全法施行規則に基づく目安です。最終判断は医師・学校の指示に従ってください。`;
+
+            lucide.createIcons();
+        }
+
+        // 条件比較カード描画
+        function renderConditionCards(disease, data) {
+            const box = document.getElementById('condition-comparison-box');
+            const cardsContainer = document.getElementById('condition-cards');
+
+            if (disease.calcType === 'both') {
+                box.classList.remove('hidden');
+                const isOnsetLater = data.onsetReturnDate.getTime() >= data.recoveryReturnDate.getTime();
+                const isRecoveryLater = data.recoveryReturnDate.getTime() >= data.onsetReturnDate.getTime();
+
+                cardsContainer.innerHTML = `
+                    <!-- 条件A：発症日基準 -->
+                    <div class="p-3.5 rounded-xl border ${isOnsetLater ? 'bg-white border-rose-300 ring-2 ring-rose-500/10' : 'bg-white/60 border-slate-200'}">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-rose-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                条件① 発症後${disease.onsetDays}日経過
+                            </span>
+                            ${isOnsetLater ? '<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">こちらを適用</span>' : '<span class="text-[10px] text-slate-400">先に完了</span>'}
+                        </div>
+                        <p class="text-sm font-bold text-slate-800 mt-1">
+                            ${formatJpDate(data.onsetReturnDate)} <span class="text-xs font-normal text-slate-500">からOK</span>
+                        </p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">
+                            ${formatJpDate(data.onsetDate)}(0日目) → ${formatJpDate(data.onsetEndDate)}(${disease.onsetDays}日目)まで休み
+                        </p>
+                    </div>
+
+                    <!-- 条件B：解熱・軽快日基準 -->
+                    <div class="p-3.5 rounded-xl border ${isRecoveryLater ? 'bg-white border-skysoft-300 ring-2 ring-skysoft-500/10' : 'bg-white/60 border-slate-200'}">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-skysoft-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-skysoft-500"></span>
+                                条件② 解熱/軽快後${disease.recoveryDays}日経過
+                            </span>
+                            ${isRecoveryLater ? '<span class="text-[10px] font-bold bg-skysoft-100 text-skysoft-700 px-2 py-0.5 rounded-full">こちらを適用</span>' : '<span class="text-[10px] text-slate-400">先に完了</span>'}
+                        </div>
+                        <p class="text-sm font-bold text-slate-800 mt-1">
+                            ${formatJpDate(data.recoveryReturnDate)} <span class="text-xs font-normal text-slate-500">からOK</span>
+                        </p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">
+                            ${formatJpDate(data.recoveryDate)}(0日目) → ${formatJpDate(data.recoveryEndDate)}(${disease.recoveryDays}日目)まで休み
+                        </p>
+                    </div>
+                `;
+            } else if (disease.extraNote) {
+                // 単一条件でも補足説明がある場合
+                box.classList.remove('hidden');
+                cardsContainer.innerHTML = `
+                    <div class="sm:col-span-2 bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <p class="leading-relaxed">${disease.extraNote}</p>
+                    </div>
+                `;
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        // ビジュアルタイムライン描画
+        function renderTimeline(disease, data) {
+            const grid = document.getElementById('timeline-grid');
+            grid.innerHTML = '';
+
+            // 開始日から登校可能日の翌日（余裕1日）までループ（最大21日までに制限）
+            const totalDaysToShow = Math.min(diffDays(data.startDate, data.finalReturnDate) + 1, 21);
+
+            for (let i = 0; i <= totalDaysToShow; i++) {
+                const currentDate = addDays(data.startDate, i);
+                const isReturnDay = isSameDay(currentDate, data.finalReturnDate);
+                const isAfterReturn = currentDate.getTime() > data.finalReturnDate.getTime();
+                const isSuspended = currentDate.getTime() < data.finalReturnDate.getTime();
+
+                // 発症日からの経過日数計算
+                let onsetBadgeHtml = '';
+                if (data.onsetDate && (disease.calcType === 'both' || disease.calcType === 'onset_only' || disease.calcType === 'antibiotic_5days')) {
+                    const oDiff = diffDays(data.onsetDate, currentDate);
+                    if (oDiff === 0) {
+                        const label = disease.calcType === 'antibiotic_5days' ? '治療開始(0日)' : '発症日(0日目)';
+                        onsetBadgeHtml = `<div class="text-[10px] font-bold bg-rose-500 text-white px-1.5 py-0.5 rounded-md shadow-2xs">${label}</div>`;
+                    } else if (oDiff > 0 && oDiff <= disease.onsetDays) {
+                        const prefix = disease.calcType === 'antibiotic_5days' ? '治療' : '発症後';
+                        onsetBadgeHtml = `<div class="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-md">${prefix}${oDiff}日目</div>`;
+                    } else if (oDiff === disease.onsetDays + 1) {
+                        onsetBadgeHtml = `<div class="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-md">発症条件OK</div>`;
+                    }
+                }
+
+                // 解熱日からの経過日数計算
+                let recoveryBadgeHtml = '';
+                if (data.recoveryDate && (disease.calcType === 'both' || disease.calcType === 'recovery_only')) {
+                    const rDiff = diffDays(data.recoveryDate, currentDate);
+                    if (rDiff === 0) {
+                        const label = disease.id === 'covid19' ? '軽快日(0日目)' : '解熱日(0日目)';
+                        recoveryBadgeHtml = `<div class="text-[10px] font-bold bg-skysoft-500 text-white px-1.5 py-0.5 rounded-md shadow-2xs">${label}</div>`;
+                    } else if (rDiff > 0 && rDiff <= disease.recoveryDays) {
+                        const prefix = disease.id === 'covid19' ? '軽快後' : '解熱後';
+                        recoveryBadgeHtml = `<div class="text-[10px] font-bold bg-skysoft-50 text-skysoft-700 border border-skysoft-200 px-1.5 py-0.5 rounded-md">${prefix}${rDiff}日目</div>`;
+                    } else if (rDiff === disease.recoveryDays + 1) {
+                        recoveryBadgeHtml = `<div class="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-md">解熱条件OK</div>`;
+                    }
+                }
+
+                // カードスタイル決定
+                let cardClasses = 'w-28 sm:w-32 shrink-0 rounded-xl border p-3 flex flex-col justify-between transition-all ';
+                let statusFooterHtml = '';
+
+                if (isReturnDay) {
+                    cardClasses += 'bg-emerald-50/90 border-2 border-emerald-500 shadow-sm ring-2 ring-emerald-500/20';
+                    statusFooterHtml = `
+                        <div class="mt-2 pt-2 border-t border-emerald-200 text-center">
+                            <span class="inline-flex items-center gap-1 text-xs font-black text-emerald-700">
+                                <i data-lucide="school" class="w-3.5 h-3.5"></i>
+                                登校可能！
+                            </span>
+                        </div>
+                    `;
+                } else if (isAfterReturn) {
+                    cardClasses += 'bg-slate-50/60 border-slate-200 opacity-75';
+                    statusFooterHtml = `
+                        <div class="mt-2 pt-2 border-t border-slate-200 text-center">
+                            <span class="text-[11px] font-bold text-emerald-600">登校可</span>
+                        </div>
+                    `;
+                } else {
+                    cardClasses += 'bg-white border-slate-200';
+                    statusFooterHtml = `
+                        <div class="mt-2 pt-2 border-t border-slate-100 text-center">
+                            <span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">出席停止</span>
+                        </div>
+                    `;
+                }
+
+                const dayOfWeek = WEEKDAYS[currentDate.getDay()];
+                const isSunday = currentDate.getDay() === 0;
+                const isSaturday = currentDate.getDay() === 6;
+                const weekColor = isSunday ? 'text-rose-500' : (isSaturday ? 'text-skysoft-600' : 'text-slate-500');
+
+                const cardEl = document.createElement('div');
+                cardEl.className = cardClasses;
+                cardEl.innerHTML = `
+                    <div>
+                        <div class="flex items-baseline justify-between mb-2">
+                            <span class="text-sm font-black text-slate-900">${currentDate.getMonth() + 1}/${currentDate.getDate()}</span>
+                            <span class="text-xs font-bold ${weekColor}">(${dayOfWeek})</span>
+                        </div>
+                        <div class="space-y-1.5 min-h-[46px] flex flex-col justify-center">
+                            ${onsetBadgeHtml}
+                            ${recoveryBadgeHtml}
+                        </div>
+                    </div>
+                    ${statusFooterHtml}
+                `;
+
+                grid.appendChild(cardEl);
+            }
+        }
+
+        // ==========================================
+        // 5. クリップボードコピー＆トースト表示
+        // ==========================================
+        function copyResultText() {
+            if (!lastCalculatedSummaryText) return;
+
+            // iFrame環境でも確実に動作する execCommand('copy') を使用
+            const textarea = document.createElement('textarea');
+            textarea.value = lastCalculatedSummaryText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('計算結果をクリップボードにコピーしました');
+            } catch (err) {
+                showToast('コピーに失敗しました');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toastBox = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+
+            toastBox.classList.remove('translate-y-20', 'opacity-0');
+            toastBox.classList.add('translate-y-0', 'opacity-100');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastBox.classList.remove('translate-y-0', 'opacity-100');
+                toastBox.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // アプリ起動
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
