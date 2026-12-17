@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【情報I】DNS名前解決 ＆ Web通信パケットシミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #020617;
+            color: #e2e8f0;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .tech-grid-bg {
+            background-image: 
+                linear-gradient(to right, rgba(30, 41, 59, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.45) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        .glow-cyan {
+            box-shadow: 0 0 18px rgba(6, 182, 212, 0.22);
+        }
+        .glow-amber {
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- トップナビゲーション / URLセレクタ -->
+    <header class="bg-slate-900/90 border-b border-slate-800 backdrop-blur sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase bg-cyan-950 text-cyan-400 border border-cyan-800/70 rounded">
+                        高校「情報I」ネットワーク通信プロトコル
+                    </span>
+                    <span class="text-xs font-mono-tech text-slate-400">PROTOCOL_LAB // DNS_HTTP_V2</span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                    DNS名前解決 ＆ Web通信パケットシミュレーター
+                </h1>
+            </div>
+
+            <!-- ターゲットURL選択バー -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-950 p-1.5 rounded-lg border border-slate-800">
+                <span class="text-[11px] font-bold text-slate-400 px-2 uppercase tracking-wider">Target URL:</span>
+                <div class="flex flex-wrap gap-1.5" id="urlSelectorGroup">
+                    <button type="button" data-site="0" class="url-btn px-3 py-1.5 rounded text-xs font-mono-tech font-bold transition-all bg-cyan-500/15 text-cyan-300 border border-cyan-500/50">
+                        https://www.edu-portal.jp/
+                    </button>
+                    <button type="button" data-site="1" class="url-btn px-3 py-1.5 rounded text-xs font-mono-tech font-bold transition-all bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 hover:text-slate-200">
+                        https://stream.media-net.com/
+                    </button>
+                    <button type="button" data-site="2" class="url-btn px-3 py-1.5 rounded text-xs font-mono-tech font-bold transition-all bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 hover:text-slate-200">
+                        https://api.weather-data.org/
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
+
+        <!-- ネットワークトポロジ・キャンバス -->
+        <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
+            <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-xs font-bold tracking-wider uppercase text-slate-300">Network Topology & Packet Flow</span>
+                </div>
+                <div class="flex items-center gap-4 text-[11px] font-mono-tech text-slate-400">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-sm bg-cyan-400"></span>DNS (UDP/53)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-sm bg-emerald-400"></span>HTTPS (TCP/443)</span>
+                </div>
+            </div>
+
+            <div class="relative w-full h-[460px] sm:h-[490px] bg-slate-950 tech-grid-bg">
+                <canvas id="topologyCanvas" class="w-full h-full block"></canvas>
+            </div>
+        </section>
+
+        <!-- 下部テレメトリパネル（2カラム） -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- 左カラム：パケットヘッダ ＆ ペイロード解析（Wireshark風インスペクタ） -->
+            <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+                <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                        </svg>
+                        <h2 class="text-xs font-bold tracking-wider uppercase text-slate-200">Packet Header & Payload Inspector</h2>
+                    </div>
+                    <span id="packetFrameTag" class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60">
+                        FRAME #01 // DNS_QUERY
+                    </span>
+                </div>
+
+                <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
+                    <div class="overflow-x-auto border border-slate-800 rounded-lg">
+                        <table class="w-full text-left border-collapse">
+                            <tbody class="divide-y divide-slate-800 text-xs font-mono-tech">
+                                <tr class="bg-slate-950/60">
+                                    <th class="py-2.5 px-3 text-slate-400 font-semibold w-40">Transport / Port</th>
+                                    <td id="inspProtocol" class="py-2.5 px-3 text-cyan-300 font-bold">UDP / Destination Port 53 (DNS)</td>
+                                </tr>
+                                <tr>
+                                    <th class="py-2.5 px-3 text-slate-400 font-semibold">Source IPv4</th>
+                                    <td id="inspSrcIp" class="py-2.5 px-3 text-slate-200">192.168.1.10 (Client Host)</td>
+                                </tr>
+                                <tr class="bg-slate-950/60">
+                                    <th class="py-2.5 px-3 text-slate-400 font-semibold">Destination IPv4</th>
+                                    <td id="inspDstIp" class="py-2.5 px-3 text-amber-300 font-bold">8.8.8.8 (DNS Server)</td>
+                                </tr>
+                                <tr>
+                                    <th class="py-2.5 px-3 text-slate-400 font-semibold">Payload / Query</th>
+                                    <td id="inspPayload" class="py-2.5 px-3 text-emerald-300 font-bold break-all">Standard Query: A www.edu-portal.jp</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ステップ解説ボックス -->
+                    <div id="stepDetailBox" class="p-3.5 rounded-lg bg-slate-950 border border-slate-800">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="stepBadge" class="px-2 py-0.5 text-[11px] font-mono-tech font-bold rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                                STEP 1 / 5
+                            </span>
+                            <h3 id="stepTitle" class="text-sm font-bold text-white">DNS問い合わせパケットの送信</h3>
+                        </div>
+                        <p id="stepDesc" class="text-xs text-slate-300 leading-relaxed">
+                            クライアントPCはドメイン名（www.edu-portal.jp）だけでは通信相手の場所を特定できません。まずDNSサーバー（8.8.8.8）の53番ポートへIPアドレスの照会リクエストを送信します。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右カラム：プロトコル進行シーケンス ＆ コントロール -->
+            <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+                <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/>
+                        </svg>
+                        <h2 class="text-xs font-bold tracking-wider uppercase text-slate-200">Protocol Sequence & Execution Controls</h2>
+                    </div>
+
+                    <!-- 操作ボタン群 -->
+                    <div class="flex items-center gap-1.5">
+                        <button id="btnAutoPlay" type="button" class="px-2.5 py-1 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1">
+                            <span id="autoPlayIcon">▶</span>
+                            <span id="autoPlayLabel">自動再生</span>
+                        </button>
+                        <button id="btnPrev" type="button" class="px-2.5 py-1 rounded text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+                            前へ
+                        </button>
+                        <button id="btnNext" type="button" class="px-2.5 py-1 rounded text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-colors">
+                            次へ
+                        </button>
+                        <button id="btnReset" type="button" class="px-2.5 py-1 rounded text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors">
+                            リセット
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-4 flex-1 flex flex-col justify-center space-y-2" id="sequenceList">
+                    <!-- JSで5ステップのシーケンス行を生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- フッター解説カード（3カラム） -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                <div class="text-xs font-mono-tech text-cyan-400 font-bold mb-1">01 // FQDN & IPv4 ADDRESS</div>
+                <h3 class="text-sm font-bold text-white mb-1.5">ドメイン名（FQDN）とIPアドレス</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    インターネット上の通信は32ビットの数値である<strong class="text-slate-200">IPv4アドレス</strong>（例: <code class="font-mono-tech text-cyan-300">203.0.113.10</code>）を宛先として行われます。人間が識別しやすい文字列の住所である<strong class="text-slate-200">ドメイン名</strong>と一対一で対応しています。
+                </p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                <div class="text-xs font-mono-tech text-amber-400 font-bold mb-1">02 // DNS A-RECORD RESOLUTION</div>
+                <h3 class="text-sm font-bold text-white mb-1.5">DNSによる名前解決（Aレコード）</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    <strong class="text-slate-200">DNSサーバー</strong>はドメイン名とIPv4アドレスの対応表（<strong class="text-slate-200">Aレコード</strong>）を管理しています。ドメイン名からIPアドレスを割り出す処理を<strong class="text-slate-200">名前解決（Name Resolution）</strong>と呼びます。
+                </p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                <div class="text-xs font-mono-tech text-emerald-400 font-bold mb-1">03 // TRANSPORT & PORT NUMBERS</div>
+                <h3 class="text-sm font-bold text-white mb-1.5">ポート番号によるプロトコル識別</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    DNSの問い合わせには高速な<strong class="text-slate-200">UDP 53番ポート</strong>が使われ、IPアドレス判明後のWebページ取得には信頼性の高い<strong class="text-slate-200">TCP 443番ポート（HTTPS）</strong>または<strong class="text-slate-200">80番（HTTP）</strong>が使われます。
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+    (function () {
+        const canvas = document.getElementById('topologyCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // =========================================================
+        // 1. サーバーおよびDNSレコード定義
+        // =========================================================
+        const WEB_SERVERS = [
+            {
+                id: 0,
+                name: 'WEB-SRV-01',
+                role: '教育ポータルサーバー',
+                fqdn: 'www.edu-portal.jp',
+                url: 'https://www.edu-portal.jp/',
+                ip: '203.0.113.10',
+                accent: '#38bdf8',
+                statusText: '200 OK (HTML/CSS 42.8 KB)'
+            },
+            {
+                id: 1,
+                name: 'WEB-SRV-02',
+                role: '動画ストリーミング配信',
+                fqdn: 'stream.media-net.com',
+                url: 'https://stream.media-net.com/',
+                ip: '198.51.100.42',
+                accent: '#a78bfa',
+                statusText: '200 OK (HLS Manifest 18.4 KB)'
+            },
+            {
+                id: 2,
+                name: 'WEB-SRV-03',
+                role: '気象データAPIサーバー',
+                fqdn: 'api.weather-data.org',
+                url: 'https://api.weather-data.org/',
+                ip: '192.0.2.88',
+                accent: '#34d399',
+                statusText: '200 OK (JSON Payload 4.2 KB)'
+            }
+        ];
+
+        const CLIENT_IP = '192.168.1.10';
+        const DNS_IP = '8.8.8.8';
+
+        let selectedSite = 0;
+        let currentStep = 0;
+        let animProgress = 0;
+        let isAutoPlaying = false;
+
+        // =========================================================
+        // 2. ステップ定義とテレメトリ情報
+        // =========================================================
+        function getSequenceData() {
+            const srv = WEB_SERVERS[selectedSite];
+            return [
+                {
+                    code: 'DNS QUERY',
+                    shortTitle: 'STEP 1 [DNS Query] : ドメイン名のIPアドレスを照会',
+                    frameTag: 'FRAME #01 // DNS_QUERY',
+                    protocol: 'UDP / Src: 51422 → Dst: 53 (DNS)',
+                    srcIp: `${CLIENT_IP} (Client Host)`,
+                    dstIp: `${DNS_IP} (DNS Server)`,
+                    payload: `Standard Query 0x4A1F: Type A, FQDN = "${srv.fqdn}"`,
+                    title: 'DNSサーバーへ名前解決リクエストを送信',
+                    desc: `クライアント（${CLIENT_IP}）は入力されたURLからホスト名「${srv.fqdn}」を抽出し、DNSサーバー（${DNS_IP}）のUDP 53番ポートへ対応するIPv4アドレスを問い合わせます。`
+                },
+                {
+                    code: 'A-RECORD LOOKUP',
+                    shortTitle: 'STEP 2 [Record Lookup] : DNSサーバー内でAレコード検索',
+                    frameTag: 'INTERNAL // DNS_DB_LOOKUP',
+                    protocol: 'DNS Zone Database Query (In-Memory)',
+                    srcIp: `${DNS_IP} (DNS Resolver)`,
+                    dstIp: `${DNS_IP} (Zone Record Table)`,
+                    payload: `MATCH FOUND: ${srv.fqdn}  IN  A  ${srv.ip}`,
+                    title: 'DNSゾーンテーブルから一致するAレコードを特定',
+                    desc: `DNSサーバーは保持しているリソースレコード（Aレコード一覧）を走査し、「${srv.fqdn}」に紐づくIPv4アドレス「${srv.ip}」を特定します。`
+                },
+                {
+                    code: 'DNS RESPONSE',
+                    shortTitle: 'STEP 3 [DNS Response] : 判明したIPv4アドレスを返答',
+                    frameTag: 'FRAME #02 // DNS_RESPONSE',
+                    protocol: 'UDP / Src: 53 (DNS) → Dst: 51422',
+                    srcIp: `${DNS_IP} (DNS Server)`,
+                    dstIp: `${CLIENT_IP} (Client Host)`,
+                    payload: `Standard Response 0x4A1F: Answer A = ${srv.ip} (TTL 300s)`,
+                    title: 'クライアントへIPv4アドレスを返答（名前解決完了）',
+                    desc: `DNSサーバーから「${srv.fqdn} = ${srv.ip}」の応答パケットが返送されます。これによりクライアントは通信先のIPv4アドレスを確定します。`
+                },
+                {
+                    code: 'HTTPS GET',
+                    shortTitle: 'STEP 4 [HTTP Request] : 目的のWebサーバーへ直接リクエスト',
+                    frameTag: 'FRAME #03 // HTTP_GET_REQUEST',
+                    protocol: 'TCP / Src: 52890 → Dst: 443 (HTTPS)',
+                    srcIp: `${CLIENT_IP} (Client Host)`,
+                    dstIp: `${srv.ip} (${srv.name})`,
+                    payload: `GET / HTTP/1.1 | Host: ${srv.fqdn}`,
+                    title: `特定したIP（${srv.ip}）宛てにHTTPリクエストを送信`,
+                    desc: `宛先IPアドレスに「${srv.ip}」を指定し、3台のサーバーの中から該当する「${srv.name}」のTCP 443番ポートへWebコンテンツを要求します。`
+                },
+                {
+                    code: '200 OK',
+                    shortTitle: 'STEP 5 [HTTP Response] : Webサーバーからコンテンツ受信',
+                    frameTag: 'FRAME #04 // HTTP_200_OK',
+                    protocol: 'TCP / Src: 443 (HTTPS) → Dst: 52890',
+                    srcIp: `${srv.ip} (${srv.name})`,
+                    dstIp: `${CLIENT_IP} (Client Host)`,
+                    payload: `HTTP/1.1 200 OK | Content-Type: text/html (${srv.statusText})`,
+                    title: `${srv.name}から応答データを受信し通信完了`,
+                    desc: `${srv.name}（${srv.ip}）からステータスコード「200 OK」とともにWebデータ（HTML/JSON）が返送され、クライアント画面に描画されます。`
+                }
+            ];
+        }
+
+        // =========================================================
+        // 3. UI更新・イベント制御
+        // =========================================================
+        function updateTelemetryUI() {
+            const seq = getSequenceData();
+            const cur = seq[currentStep];
+
+            document.getElementById('packetFrameTag').textContent = cur.frameTag;
+            document.getElementById('inspProtocol').textContent = cur.protocol;
+            document.getElementById('inspSrcIp').textContent = cur.srcIp;
+            document.getElementById('inspDstIp').textContent = cur.dstIp;
+            document.getElementById('inspPayload').textContent = cur.payload;
+
+            document.getElementById('stepBadge').textContent = `STEP ${currentStep + 1} / 5`;
+            document.getElementById('stepTitle').textContent = cur.title;
+            document.getElementById('stepDesc').textContent = cur.desc;
+
+            const listEl = document.getElementById('sequenceList');
+            listEl.innerHTML = '';
+
+            seq.forEach((item, idx) => {
+                const isCurrent = idx === currentStep;
+                const isDone = idx < currentStep;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-left px-3 py-2.5 rounded-lg border transition-all flex items-center justify-between gap-2 ${
+                    isCurrent
+                        ? 'bg-cyan-950/60 border-cyan-500 text-white shadow-md'
+                        : isDone
+                        ? 'bg-slate-950/80 border-emerald-800/60 text-slate-300'
+                        : 'bg-slate-950/40 border-slate-800 text-slate-500 hover:border-slate-700 hover:text-slate-300'
+                }`;
+
+                const statusBadge = isCurrent
+                    ? '<span class="px-1.5 py-0.5 text-[10px] font-mono-tech font-bold rounded bg-cyan-500 text-slate-950">ACTIVE</span>'
+                    : isDone
+                    ? '<span class="px-1.5 py-0.5 text-[10px] font-mono-tech font-bold rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">DONE</span>'
+                    : '<span class="px-1.5 py-0.5 text-[10px] font-mono-tech rounded bg-slate-900 text-slate-500">WAIT</span>';
+
+                btn.innerHTML = `
+                    <span class="text-xs font-mono-tech font-bold truncate">${item.shortTitle}</span>
+                    ${statusBadge}
+                `;
+                btn.addEventListener('click', () => {
+                    stopAutoPlay();
+                    goToStep(idx);
+                });
+                listEl.appendChild(btn);
+            });
+        }
+
+        function goToStep(step) {
+            currentStep = Math.max(0, Math.min(4, step));
+            animProgress = 0;
+            updateTelemetryUI();
+        }
+
+        function stopAutoPlay() {
+            isAutoPlaying = false;
+            document.getElementById('autoPlayIcon').textContent = '▶';
+            document.getElementById('autoPlayLabel').textContent = '自動再生';
+            document.getElementById('btnAutoPlay').classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            document.getElementById('btnAutoPlay').classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+        }
+
+        function startAutoPlay() {
+            if (currentStep === 4 && animProgress >= 0.99) {
+                goToStep(0);
+            }
+            isAutoPlaying = true;
+            document.getElementById('autoPlayIcon').textContent = '⏸';
+            document.getElementById('autoPlayLabel').textContent = '一時停止';
+            document.getElementById('btnAutoPlay').classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+            document.getElementById('btnAutoPlay').classList.add('bg-amber-600', 'hover:bg-amber-500');
+        }
+
+        document.querySelectorAll('.url-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedSite = parseInt(btn.dataset.site, 10);
+                document.querySelectorAll('.url-btn').forEach((b, i) => {
+                    if (i === selectedSite) {
+                        b.className = 'url-btn px-3 py-1.5 rounded text-xs font-mono-tech font-bold transition-all bg-cyan-500/15 text-cyan-300 border border-cyan-500/50';
+                    } else {
+                        b.className = 'url-btn px-3 py-1.5 rounded text-xs font-mono-tech font-bold transition-all bg-slate-900 text-slate-400 border border-slate-800 hover:border-slate-700 hover:text-slate-200';
+                    }
+                });
+                stopAutoPlay();
+                goToStep(0);
+            });
+        });
+
+        document.getElementById('btnAutoPlay').addEventListener('click', () => {
+            if (isAutoPlaying) stopAutoPlay();
+            else startAutoPlay();
+        });
+
+        document.getElementById('btnNext').addEventListener('click', () => {
+            stopAutoPlay();
+            goToStep(currentStep < 4 ? currentStep + 1 : 0);
+        });
+
+        document.getElementById('btnPrev').addEventListener('click', () => {
+            stopAutoPlay();
+            goToStep(currentStep > 0 ? currentStep - 1 : 0);
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+            stopAutoPlay();
+            goToStep(0);
+        });
+
+        // =========================================================
+        // 4. Canvas ベクター描画ユーティリティ
+        // =========================================================
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const targetW = Math.round(rect.width * dpr);
+            const targetH = Math.round(rect.height * dpr);
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { w: rect.width, h: rect.height };
+        }
+
+        // ベクターアイコン：ワークステーションPC
+        function drawWorkstationIcon(x, y, color) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.8;
+            // モニタ外枠
+            ctx.strokeRect(x - 13, y - 10, 26, 17);
+            // スタンド
+            ctx.beginPath();
+            ctx.moveTo(x - 5, y + 11);
+            ctx.lineTo(x + 5, y + 11);
+            ctx.moveTo(x, y + 7);
+            ctx.lineTo(x, y + 11);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // ベクターアイコン：ラックマウントサーバー
+        function drawServerRackIcon(x, y, color) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 1.6;
+            for (let i = 0; i < 3; i++) {
+                const ry = y - 10 + i * 8;
+                ctx.strokeRect(x - 12, ry, 24, 6);
+                ctx.fillRect(x - 9, ry + 2, 2, 2);
+                ctx.fillRect(x - 5, ry + 2, 2, 2);
+            }
+            ctx.restore();
+        }
+
+        // ベクターアイコン：DNSデータベース・ノード
+        function drawDnsNodeIcon(x, y, color) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            ctx.ellipse(x, y - 7, 11, 4, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x - 11, y - 7);
+            ctx.lineTo(x - 11, y + 7);
+            ctx.ellipse(x, y + 7, 11, 4, 0, Math.PI, 0, true);
+            ctx.lineTo(x + 11, y - 7);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 移動パケットフレーム描画
+        function drawDataFrame(x, y, tag, subLine, borderColor) {
+            ctx.save();
+            const fw = 196;
+            const fh = 48;
+
+            // 外周グロー
+            ctx.shadowColor = borderColor;
+            ctx.shadowBlur = 14;
+
+            ctx.fillStyle = '#020617';
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(x - fw / 2, y - fh / 2, fw, fh, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+
+            // ヘッダ帯
+            ctx.fillStyle = borderColor;
+            ctx.fillRect(x - fw / 2 + 1, y - fh / 2 + 1, fw - 2, 17);
+
+            ctx.fillStyle = '#020617';
+            ctx.font = '800 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(tag, x, y - fh / 2 + 13);
+
+            // ペイロードテキスト
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '600 10.5px "JetBrains Mono", monospace';
+            ctx.fillText(subLine, x, y + 13);
+
+            ctx.restore();
+        }
+
+        // =========================================================
+        // 5. メイン描画ルーチン
+        // =========================================================
+        function render() {
+            const { w, h } = resizeCanvas();
+            ctx.clearRect(0, 0, w, h);
+
+            const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            const p = ease(Math.min(1, animProgress));
+
+            const targetSrv = WEB_SERVERS[selectedSite];
+            const isResolved = currentStep >= 2;
+            const isHttpDone = currentStep === 4 && animProgress >= 0.8;
+
+            // レイアウト座標計算（レスポンシブ対応）
+            const clientX = Math.max(135, w * 0.16);
+            const clientY = h * 0.48;
+            const clientW = 220;
+            const clientH = 210;
+
+            const dnsX = w * 0.50;
+            const dnsY = h * 0.23;
+            const dnsW = 310;
+            const dnsH = 168;
+
+            const srvX = Math.min(w - 135, w * 0.84);
+            const srvYs = [h * 0.22, h * 0.52, h * 0.82];
+            const srvW = 224;
+            const srvH = 92;
+
+            // -----------------------------------------------------
+            // 1. ネットワーク接続トレース（直交・斜め配線）
+            // -----------------------------------------------------
+            const clientDnsAnchorX = clientX + clientW / 2;
+            const clientDnsAnchorY = clientY - 36;
+            const dnsAnchorX = dnsX - dnsW / 2;
+            const dnsAnchorY = dnsY;
+
+            const clientWebAnchorX = clientX + clientW / 2;
+            const clientWebAnchorY = clientY + 32;
+
+            // Client <-> DNS トレース
+            ctx.save();
+            const dnsLinkActive = currentStep <= 2;
+            ctx.strokeStyle = dnsLinkActive ? 'rgba(56, 189, 248, 0.55)' : 'rgba(51, 65, 85, 0.45)';
+            ctx.lineWidth = dnsLinkActive ? 2.5 : 1.5;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(clientDnsAnchorX, clientDnsAnchorY);
+            ctx.lineTo(dnsAnchorX, dnsAnchorY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Client <-> 3 Web Servers トレース
+            WEB_SERVERS.forEach((srv, idx) => {
+                const active = idx === selectedSite && currentStep >= 3;
+                ctx.strokeStyle = active ? srv.accent : 'rgba(51, 65, 85, 0.45)';
+                ctx.lineWidth = active ? 2.5 : 1.5;
+                ctx.beginPath();
+                ctx.moveTo(clientWebAnchorX, clientWebAnchorY);
+                ctx.lineTo(srvX - srvW / 2, srvYs[idx]);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // -----------------------------------------------------
+            // 2. 左ノード：Client Host (192.168.1.10)
+            // -----------------------------------------------------
+            ctx.save();
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(clientX - clientW / 2, clientY - clientH / 2, clientW, clientH, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            // ヘッダバー
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(clientX - clientW / 2 + 1, clientY - clientH / 2 + 1, clientW - 2, 34, [9, 9, 0, 0]);
+            ctx.fill();
+
+            drawWorkstationIcon(clientX - clientW / 2 + 22, clientY - clientH / 2 + 17, '#38bdf8');
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '700 12px "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('CLIENT HOST', clientX - clientW / 2 + 42, clientY - clientH / 2 + 16);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '600 10.5px "JetBrains Mono", monospace';
+            ctx.fillText(`IP: ${CLIENT_IP}`, clientX - clientW / 2 + 42, clientY - clientH / 2 + 29);
+
+            // URLアドレスバー表示
+            const boxX = clientX - clientW / 2 + 12;
+            const boxW = clientW - 24;
+            ctx.fillStyle = '#020617';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(boxX, clientY - 58, boxW, 24);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 9.5px "JetBrains Mono", monospace';
+            ctx.fillText(targetSrv.url, boxX + 7, clientY - 42);
+
+            // 名前解決キャッシュ/ステータス表示
+            ctx.fillStyle = isResolved ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)';
+            ctx.strokeStyle = isResolved ? '#10b981' : '#f59e0b';
+            ctx.strokeRect(boxX, clientY - 26, boxW, 38);
+
+            ctx.fillStyle = isResolved ? '#34d399' : '#fbbf24';
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            ctx.fillText(isResolved ? 'RESOLVED TARGET IP:' : 'DNS RESOLUTION:', boxX + 7, clientY - 12);
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.fillText(isResolved ? `${targetSrv.ip} (Port 443)` : 'UNRESOLVED (Querying...)', boxX + 7, clientY + 4);
+
+            // ミニビューポート（応答結果）
+            ctx.fillStyle = '#020617';
+            ctx.strokeStyle = isHttpDone ? targetSrv.accent : '#1e293b';
+            ctx.strokeRect(boxX, clientY + 20, boxW, 68);
+
+            ctx.fillStyle = isHttpDone ? '#f8fafc' : '#475569';
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.fillText(isHttpDone ? 'HTTP/1.1 200 OK' : 'IDLE // NO STREAM', boxX + 8, clientY + 37);
+
+            ctx.fillStyle = isHttpDone ? targetSrv.accent : '#334155';
+            ctx.font = '600 10px "Noto Sans JP", sans-serif';
+            ctx.fillText(isHttpDone ? targetSrv.role : '応答データ待機中...', boxX + 8, clientY + 55);
+            if (isHttpDone) {
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 9.5px "JetBrains Mono", monospace';
+                ctx.fillText(targetSrv.statusText, boxX + 8, clientY + 72);
+            }
+            ctx.restore();
+
+            // -----------------------------------------------------
+            // 3. 中央上ノード：DNS Server (8.8.8.8) + A-Records Table
+            // -----------------------------------------------------
+            ctx.save();
+            const dnsActive = currentStep <= 2;
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = dnsActive ? '#f59e0b' : '#475569';
+            ctx.lineWidth = dnsActive ? 2 : 1.5;
+            ctx.beginPath();
+            ctx.roundRect(dnsX - dnsW / 2, dnsY - dnsH / 2, dnsW, dnsH, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            // DNSヘッダ
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(dnsX - dnsW / 2 + 1, dnsY - dnsH / 2 + 1, dnsW - 2, 32, [9, 9, 0, 0]);
+            ctx.fill();
+
+            drawDnsNodeIcon(dnsX - dnsW / 2 + 20, dnsY - dnsH / 2 + 16, '#f59e0b');
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '700 11.5px "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('DNS SERVER (RESOLVER)', dnsX - dnsW / 2 + 38, dnsY - dnsH / 2 + 15);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.fillText(`IP: ${DNS_IP} // UDP Port 53`, dnsX - dnsW / 2 + 38, dnsY - dnsH / 2 + 27);
+
+            // テーブルカラムヘッダ
+            const tblX = dnsX - dnsW / 2 + 10;
+            const tblW = dnsW - 20;
+            const hdrY = dnsY - dnsH / 2 + 46;
+            ctx.fillStyle = '#64748b';
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            ctx.fillText('Domain Name (FQDN)', tblX + 6, hdrY);
+            ctx.fillText('Type', tblX + 164, hdrY);
+            ctx.fillText('IPv4 Address', tblX + 202, hdrY);
+
+            // レコード行
+            WEB_SERVERS.forEach((srv, idx) => {
+                const ry = hdrY + 10 + idx * 32;
+                const isRowHit = idx === selectedSite && (currentStep === 1 || currentStep === 2);
+
+                ctx.fillStyle = isRowHit ? 'rgba(245, 158, 11, 0.2)' : '#020617';
+                ctx.strokeStyle = isRowHit ? '#fbbf24' : '#1e293b';
+                ctx.lineWidth = isRowHit ? 1.5 : 1;
+                ctx.fillRect(tblX, ry, tblW, 26);
+                ctx.strokeRect(tblX, ry, tblW, 26);
+
+                ctx.font = '600 10px "JetBrains Mono", monospace';
+                ctx.fillStyle = isRowHit ? '#fef08a' : '#cbd5e1';
+                ctx.fillText(srv.fqdn, tblX + 6, ry + 16);
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillText('A', tblX + 170, ry + 16);
+
+                ctx.fillStyle = isRowHit ? '#34d399' : '#94a3b8';
+                ctx.fillText(srv.ip, tblX + 202, ry + 16);
+            });
+            ctx.restore();
+
+            // -----------------------------------------------------
+            // 4. 右ノード群：3台のWebサーバー
+            // -----------------------------------------------------
+            WEB_SERVERS.forEach((srv, idx) => {
+                const sy = srvYs[idx];
+                const isTarget = idx === selectedSite;
+                const isActive = isTarget && currentStep >= 3;
+
+                ctx.save();
+                if (!isTarget && currentStep >= 3) ctx.globalAlpha = 0.35;
+
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = isActive ? srv.accent : '#334155';
+                ctx.lineWidth = isActive ? 2.2 : 1.5;
+                ctx.beginPath();
+                ctx.roundRect(srvX - srvW / 2, sy - srvH / 2, srvW, srvH, 10);
+                ctx.fill();
+                ctx.stroke();
+
+                drawServerRackIcon(srvX - srvW / 2 + 22, sy - 14, isActive ? srv.accent : '#64748b');
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '700 11.5px "JetBrains Mono", monospace';
+                ctx.fillText(srv.name, srvX - srvW / 2 + 42, sy - 18);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 10px "Noto Sans JP", sans-serif';
+                ctx.fillText(srv.role, srvX - srvW / 2 + 42, sy - 4);
+
+                // IPアドレスボックス
+                ctx.fillStyle = '#020617';
+                ctx.strokeStyle = isActive ? srv.accent : '#1e293b';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(srvX - srvW / 2 + 12, sy + 10, srvW - 24, 24);
+
+                ctx.fillStyle = isActive ? srv.accent : '#cbd5e1';
+                ctx.font = '700 10.5px "JetBrains Mono", monospace';
+                ctx.fillText(`IPv4: ${srv.ip}`, srvX - srvW / 2 + 20, sy + 26);
+
+                ctx.restore();
+            });
+
+            // -----------------------------------------------------
+            // 5. パケット移動アニメーション
+            // -----------------------------------------------------
+            if (currentStep === 0) {
+                const px = clientDnsAnchorX + (dnsAnchorX - clientDnsAnchorX) * p;
+                const py = clientDnsAnchorY + (dnsAnchorY - clientDnsAnchorY) * p;
+                drawDataFrame(px, py - 26, 'UDP/53 // DNS QUERY', `A? ${targetSrv.fqdn}`, '#38bdf8');
+            } else if (currentStep === 1) {
+                drawDataFrame(dnsX, dnsY + dnsH / 2 + 30, 'ZONE LOOKUP // MATCH', `${targetSrv.fqdn} -> ${targetSrv.ip}`, '#f59e0b');
+            } else if (currentStep === 2) {
+                const px = dnsAnchorX + (clientDnsAnchorX - dnsAnchorX) * p;
+                const py = dnsAnchorY + (clientDnsAnchorY - dnsAnchorY) * p;
+                drawDataFrame(px, py - 26, 'UDP/53 // DNS RESPONSE', `Answer: ${targetSrv.ip}`, '#10b981');
+            } else if (currentStep === 3) {
+                const dstX = srvX - srvW / 2;
+                const dstY = srvYs[selectedSite];
+                const px = clientWebAnchorX + (dstX - clientWebAnchorX) * p;
+                const py = clientWebAnchorY + (dstY - clientWebAnchorY) * p;
+                drawDataFrame(px, py - 28, `TCP/443 // HTTPS GET`, `Dst: ${targetSrv.ip}`, targetSrv.accent);
+            } else if (currentStep === 4) {
+                const srcX = srvX - srvW / 2;
+                const srcY = srvYs[selectedSite];
+                const px = srcX + (clientWebAnchorX - srcX) * p;
+                const py = srcY + (clientWebAnchorY - srcY) * p;
+                drawDataFrame(px, py - 28, `TCP/443 // 200 OK`, `Src: ${targetSrv.ip}`, '#10b981');
+            }
+        }
+
+        // =========================================================
+        // 6. アニメーションループ
+        // =========================================================
+        let lastTime = performance.now();
+        function tick(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            const speed = currentStep === 1 ? 0.55 : 0.72;
+            if (animProgress < 1) {
+                animProgress = Math.min(1, animProgress + dt * speed);
+            } else if (isAutoPlaying) {
+                if (currentStep < 4) {
+                    goToStep(currentStep + 1);
+                } else {
+                    stopAutoPlay();
+                }
+            }
+
+            render();
+            requestAnimationFrame(tick);
+        }
+
+        updateTelemetryUI();
+        requestAnimationFrame(tick);
+    })();
+    </script>
+</body>
+</html>
